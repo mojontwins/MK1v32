@@ -1,5 +1,7 @@
-; Uwol (CPC) - tape: the loader, at BA00: black screen, the game (zx0, raw)
-; below BA00, unpacked to 0400, run. sizes.inc: MAIN_SIZE (the zx0's).
+; Uwol (CPC) - tape: the loader, at BA00: black screen, the loading screen
+; (zx0, raw) at 0400, unpacked to C000, its palette (loadpal.inc), then the game
+; (zx0, raw) below BA00, unpacked to 0400, run. sizes.inc: SCR_SIZE and
+; MAIN_SIZE (the zx0's).
 
 	org $BA00
 
@@ -25,6 +27,26 @@
 	ld   (hl), 0
 	ldir
 
+	; the loading screen, shown at once with its palette
+	ld   ix, $0400
+	ld   de, SCR_SIZE
+	call cpct_miniload_asm
+	jr   nc, ld_fail
+	ld   hl, $0400
+	ld   de, $C000
+	call dzx0_standard
+	ld   bc, $7F00
+	ld   hl, loadpal_hw
+.ld_scr_pal
+	out  (c), c
+	ld   a, (hl)
+	out  (c), a
+	inc  hl
+	inc  c
+	ld   a, c
+	cp   16
+	jr   nz, ld_scr_pal
+
 	ld   ix, $BA00 - MAIN_SIZE
 	ld   de, MAIN_SIZE
 	call cpct_miniload_asm
@@ -38,3 +60,4 @@
 
 	INCLUDE "miniload.inc"
 	INCLUDE "dzx0.inc"
+	INCLUDE "loadpal.inc"

@@ -1287,7 +1287,85 @@ void espera_activa (int espera) {
 }
 
 void cortina () {
-	// Write somethimg :-/
+	// As the ZX one: the pixels slide out of each pair of bytes (8 ZX pixels
+	// wide), left and right in alternate 256 byte bands, black coming in.
+	// Only the visible part of each 2K block (blackout's 0x600 bytes).
+	rda = BLACK_COLOUR_BYTE;
+	#asm
+			ld  a, (_rda)
+			and 0xaa
+			ld  d, a 					// D = black, left pixel
+			ld  a, (_rda)
+			and 0x55
+			ld  e, a 					// E = black, right pixel
+
+			ld  a, 4 					// 4 pixels per pair of bytes
+		.cortina_pass
+			push af
+			ld  hl, 0xc000
+
+		.cortina_block
+			push hl
+			ld  b, 3 					// 0x600 = 3 x (256 left + 256 right)
+
+		.cortina_band
+			push bc
+
+			ld  b, 128
+		.cortina_left
+			inc hl
+			ld  a, (hl)
+			rrca
+			and 0x55
+			dec hl
+			ld  c, a 					// C = 2nd byte's left pixel, to the right
+			ld  a, (hl)
+			add a, a
+			and 0xaa
+			or  c
+			ld  (hl), a
+			inc hl
+			ld  a, (hl)
+			add a, a
+			and 0xaa
+			or  e
+			ld  (hl), a
+			inc hl
+			djnz cortina_left
+
+			ld  b, 128
+		.cortina_right
+			ld  a, (hl)
+			add a, a
+			and 0xaa
+			ld  c, a 					// C = 1st byte's right pixel, to the left
+			ld  a, (hl)
+			rrca
+			and 0x55
+			or  d
+			ld  (hl), a
+			inc hl
+			ld  a, (hl)
+			rrca
+			and 0x55
+			or  c
+			ld  (hl), a
+			inc hl
+			djnz cortina_right
+
+			pop bc
+			djnz cortina_band
+
+			pop hl
+			ld  a, h
+			add 8
+			ld  h, a
+			jr  nc, cortina_block
+
+			pop af
+			dec a
+			jr  nz, cortina_pass
+	#endasm
 }
 
 void step () {

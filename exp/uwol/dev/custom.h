@@ -1029,6 +1029,11 @@ void uwol_leave (unsigned char right) {
 			hotspots [gpit].tipo = 0;
 		}
 
+		// Every enemy back to its start. init_malotes only revives them, and
+		// the fanty leaves its slot's enemy off its path if the room is left
+		// while it's out (that room is visited: empty until the next game).
+		for (enoffs = 0; enoffs < UWOL_ROOMS * 3; enoffs += 3) uwol_reset_baddies ();
+
 		#ifndef CPC
 			clr2d = 69;
 		#endif

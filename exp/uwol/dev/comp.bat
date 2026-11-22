@@ -14,7 +14,7 @@ echo Converting resources
 ..\utils\sfxcnv.exe in=..\sfx\sfx.txt out=speccy\sfx.h > nul
 ..\utils\ts2bin.exe ..\gfx\speccy\font.png ..\gfx\speccy\work.png tileset.bin 7 pureblack47 > nul
 ..\utils\sprcnv2.exe ..\gfx\speccy\sprites.png speccy\sprites.h 25 > nul
-for %%s in (title marco ending) do (
+for %%s in (title marco ending ending2 logo) do (
 	..\utils\png2scr.exe ..\gfx\speccy\%%s.png ..\gfx\speccy\%%s.scr > nul
 	if exist %%sc.bin del %%sc.bin
 	..\utils\zx0.exe ..\gfx\speccy\%%s.scr %%sc.bin > nul

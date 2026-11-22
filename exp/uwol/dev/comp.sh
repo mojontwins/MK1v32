@@ -21,7 +21,7 @@ if [ "$1" != "justcompile" ]; then
 	$T/sfxcnv in=../sfx/sfx.txt out=speccy/sfx.h > /dev/null
 	$T/ts2bin ../gfx/speccy/font.png ../gfx/speccy/work.png tileset.bin 7 pureblack47 > /dev/null
 	$T/sprcnv2 ../gfx/speccy/sprites.png speccy/sprites.h 25 > /dev/null
-	for s in title marco ending; do
+	for s in title marco ending ending2 logo; do
 		$T/png2scr ../gfx/speccy/$s.png ../gfx/speccy/$s.scr > /dev/null
 		$PY ../tools/zx0.py ../gfx/speccy/$s.scr ${s}c.bin > /dev/null
 	done

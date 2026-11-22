@@ -20,6 +20,11 @@ dev/comp_cpc.sh   (o comp_cpc.bat)
 
 Produce `uwol_cpc.sna`, `uwol_cpc.cdt` (se carga con `RUN""`) y `uwol_cpc.dsk` (se carga con `RUN"UWOL`).
 
+La pantalla de carga del CPC es `gfx/cpc/loading.png`, con su paleta, `gfx/cpc/pal_loading.png`. `mkts_om` (`mode=scr`) la convierte en `loading.scr.bin`, la pantalla tal cual (16 KB, en `C000`). Los cargadores leen la paleta de `dev/system/loadpal.inc`, que se genera con `tools/uwol_loadpal.py`: sólo hay que volver a ejecutarlo si cambia `pal_loading.png`.
+
+- **Cinta**: `system/uwpre.asm` (`RUN""`) carga `system/uwloader.asm` en `BA00`. Este pone la pantalla en negro, carga la pantalla de carga comprimida con zx0, la descomprime en `C000` y pone su paleta. Luego carga el juego (también con zx0), lo descomprime en `0400` y lo arranca.
+- **Disco**: `RUN"UWOL` arranca `UWOL.BIN` (`system/uwdisk.asm`, en `8000`). Con el firmware, pone el modo 0 y la paleta de la pantalla de carga. Luego carga `UWOL.SCR` (la pantalla) en `C000` y `UWOLGAME.BIN` (el juego) en `0400`, y lo arranca.
+
 `tools/uwol_conv.py` es de un solo uso: convierte los datos y los gráficos del original (`orig/`).
 
 ## Qué es vanilla y qué es custom

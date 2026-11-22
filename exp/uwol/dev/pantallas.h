@@ -3,11 +3,13 @@
 
 // Customise title / game over / ending here
 
-// Uwol: title, pyramid, endings (one drawing, two texts) and game over.
+// Uwol: title, pyramid, endings (one drawing each) and game over.
 
 extern unsigned char s_title [];
 extern unsigned char s_marco [];
 extern unsigned char s_ending [];
+extern unsigned char s_ending2 [];
+extern unsigned char s_logo [];
 
 #ifdef CPC
 	#asm
@@ -17,6 +19,10 @@ extern unsigned char s_ending [];
 			BINARY "marcoc_cpc.bin"
 		._s_ending
 			BINARY "endingc_cpc.bin"
+		._s_ending2
+			BINARY "ending2c_cpc.bin"
+		._s_logo
+			BINARY "logoc_cpc.bin"
 	#endasm
 #else
 	#asm
@@ -26,6 +32,10 @@ extern unsigned char s_ending [];
 			BINARY "marcoc.bin"
 		._s_ending
 			BINARY "endingc.bin"
+		._s_ending2
+			BINARY "ending2c.bin"
+		._s_logo
+			BINARY "logoc.bin"
 	#endasm
 #endif
 
@@ -37,7 +47,37 @@ extern unsigned char s_ending [];
 	#define SCREEN_UPDATE sp_UpdateNow ()
 #endif
 
+unsigned char uwol_logo_done;
+
+void uwol_logo (void) {
+	// Shown once, after loading: 5 seconds (or a key), then the curtain.
+	blackout ();
+	#ifdef CPC
+		#asm
+				call my_inks
+				ld  bc, 0x7f02 				// Pen 2: olive, for the logo only
+				out (c), c
+				ld  a, 0x5e
+				out (c), a
+		#endasm
+	#endif
+	#asm
+			ld  hl, _s_logo
+			call _unpack_screen
+	#endasm
+	#ifdef CPC
+		cpc_ShowTileMap (1);
+	#endif
+	espera_activa (250);
+	cortina ();
+}
+
 void title_screen (void) {
+	if (uwol_logo_done == 0) {
+		uwol_logo_done = 1;
+		uwol_logo ();
+	}
+
 	#if defined CPC && defined AUTO_SPLIT
 		#ifdef ALWAYS_SPLIT
 			#asm
@@ -215,6 +255,11 @@ void game_ending (void) {
 	#endif
 	#asm
 			ld  hl, _s_ending
+			ld  a, (_uwol_good)
+			or  a
+			jr  nz, game_ending_unpack
+			ld  hl, _s_ending2 			// Not enough money
+		.game_ending_unpack
 			call _unpack_screen
 	#endasm
 
