@@ -488,6 +488,8 @@ Function pVal (expresion As String) As String
 			reportError ("Bad flag reference '" & expresion & "' @ " & curLineNo)
 			Return Chr (0)
 		End If
+		' Mark flags (not plain numbers) as used
+		If isNumber (Right (expresion, Len (expresion) - 1)) Then RV (Val (Right (expresion, Len (expresion) - 1))) = -1
 		Return Chr (&HFF) & pVal (Right (expresion, Len (expresion) - 1)) 
 	Else
 		If Len (expresion) = 0 Then
@@ -501,7 +503,6 @@ Function pVal (expresion As String) As String
 		End If
 
 		If Val (expresion) <= 254 Then 
-			RV (Val (expresion)) = -1
 			Return Chr (Val (expresion)) 
 		Else 
 			reportError ("Wrong value @ " & curLineNo)
@@ -530,6 +531,12 @@ Function lVal (expresion As String) As String
 			reportError ("Bad flag reference '" & expresion & "' @ " & curLineNo)
 			Return Chr (0)
 		End If
+		Select Case expresion
+			Case "$248", "$247", "$246", "$245", "$237", "$232", "$231", "$230"
+				' TX, TY, TN, HOTSPOT, EN_N, expressions
+				reportError ("Can't write to a read only variable @ " & curLineNo)
+				Return Chr (0)
+		End Select
 		value = lValR (Right (expresion, Len (expresion) - 1))
 		LV (Asc (Right (value, 1))) = -1
 		Return value
@@ -861,9 +868,10 @@ Function processCommand (linea As String) As String
 			Else
 				indexSize = ENTERING_INDEX_OFFSET + maxPants * 2
 			End If
-			subBinIndex = getSubAddressByName (tokens (1)) + indexSize * 2
+			subBinIndex = getSubAddressByName (tokens (1))
 
 			If subBinIndex > -1 Then
+				subBinIndex = subBinIndex + indexSize * 2
 				code = buildAction (Chr (&HF4) & Chr(subBinIndex And &HFF) & Chr (subBinIndex \ 256))				
 			Else
 				syntaxError
@@ -922,6 +930,11 @@ Function processCurrentSection (fIn As Integer) As String
 				' New: Only add &HFF if last commaand was NOT a terminator
 				If Not lastCommandWasTerminator Then
 					clausule = clausule & Chr (&HFF)
+				End If
+
+				' Size must fit in a byte, and $FF means end of section
+				If Len (clausule) + 1 > 254 Then
+					reportError ("Clausule is too long, split it @ line " & curLineNo)
 				End If
 
 				' Write current clausule
@@ -1101,6 +1114,8 @@ Sub processScript (fIn As Integer)
 				textWidth = Val (tokens (3))
 
 			ElseIf tokens (0) = "sub" Then
+				' Needs reparsing, as names may have underscores
+				parseTokenizeString lcase (linea), tokens (), ",()[]", "#"
 
 				' Subroutines are added to the main binary in order, 
 				' their base address remembered and used in `call` commands.
@@ -1308,7 +1323,7 @@ Dim As String fileIns(127)
 Dim As String fileText
 Dim As Integer isEntering, room
 
-Print "msc v4.6.20260729 ~ ";
+Print "msc v4.6.20261224 ~ ";
 
 sclpParseAttrs
 If Not sclpCheck (mandatory ()) Then usage: End 
@@ -1396,7 +1411,7 @@ writeAssemblyString fOut, "; Exports|XDEF _script_do|XDEF _script_n|XDEF _script
 writeAssemblyString fOut, "._script_n|defw 0|._script_result|defb 0"
 writeAssemblyString fOut, "; Script pointer|.script|defw 0"
 writeAssemblyString fOut, "; Skip to next clausule|.skip|defw 0"
-writeAssemblyString fOut, "; Coordinate pair|.sc_x|defb 0|.sc_y|defb 0"
+writeAssemblyString fOut, "; Coordinate pair (keep them together!)|.sc_x|defb 0|.sc_y|defb 0"
 writeAssemblyString fOut, "; From the engine|._script_tx|defb 0|._script_ty|defb 0|._script_tn|defb 0"
 writeAssemblyString fOut, "; Control|.sc_terminado|defb 0"
 
@@ -1530,7 +1545,7 @@ If RV(&HF8) Then writeAssemblyString fOut, "; TX RVALUE|cp  0xF8|jr  nz, rvb_set
 If RV(&HF7) Then writeAssemblyString fOut, "; TY RVALUE|cp  0xF7|jr  nz, rvb_set_ty_done|ld  a, (_tpy)|ret|.rvb_set_ty_done"
 If RV(&HF6) Then writeAssemblyString fOut, "; TN RVALUE|cp  0xF6|jr  nz, rvb_set_tile_done|ld  a, (_tqt)|ret|.rvb_set_tile_done"
 If RV(&HF5) Then writeAssemblyString fOut, "; HOTSPOT RVALUE|cp  0xF5|jr  nz, rvb_set_hotspot_done|ld  a, (_hotspot_t)|ret|.rvb_set_hotspot_done"
-If RV(&HF0) Then writeAssemblyString fOut, "; HIDE_HOTSPOTS RVALUE|cp  0xF0|jr  nz, rvb_set_hide_hotspots_done|ld  a, (_scenery_info + 0)|ret|.rvb_set_set_hide_hotspots"
+If RV(&HF0) Then writeAssemblyString fOut, "; HIDE_HOTSPOTS RVALUE|cp  0xF0|jr  nz, rvb_set_hide_hotspots_done|ld  a, (_scenery_info + 0)|ret|.rvb_set_hide_hotspots_done"
 If RV(&HEF) Then writeAssemblyString fOut, "; DONT_MAKE_FANTIES RVALUE|cp  0xEF|jr  nz, rvb_set_dont_make_fanties_done|ld  a, (_scenery_info + 1)|ret|.rvb_set_dont_make_fanties_done"
 If RV(&HEE) Then writeAssemblyString fOut, "; EN_T RVALUE|cp  0xEE|jr  nz, rvb_set_en_t_done|ld  a, (__en_t)|ret|.rvb_set_en_t_done"
 If RV(&HED) Then writeAssemblyString fOut, "; EN_N RVALUE|cp  0xED|jr  nz, rvb_set_en_n_done|ld  a, (_enit)|ret|.rvb_set_en_n_done"
@@ -1538,13 +1553,13 @@ If RV(&HEC) Then writeAssemblyString fOut, "; EN_X RVALUE|cp  0xEC|jr  nz, rvb_s
 If RV(&HEB) Then writeAssemblyString fOut, "; EN_Y RVALUE|cp  0xEB|jr  nz, rvb_set_en_y_done|ld  a, (__en_y)|ret|.rvb_set_en_y_done"
 If RV(&HEA) Then writeAssemblyString fOut, "; OPANT RVALUE|cp  0xEA|jr  nz, rvb_set_on_pant_done|ld  a, (_on_pant)|ret|.rvb_set_on_pant_done"
 If RV(&HE9) Then writeAssemblyString fOut, "; PARAM RVALUE|cp  0xE9|jr  nz, rvb_set_script_param_done|ld  a, (_script_param)|ret|.rvb_set_script_param_done"
-If RV(&HE8) Then writeAssemblyString fOut, "; TILE AT EXPRESION RVALUE|cp 0xE8|jr  nz, rvb_set_script_tile_at_done|push bc|; Read two rvalues|call read_x_y|ld  a, (sc_x)|ld  c, a|ld  a, (sc_y)|call qtile_do|ld  a, l|pop bc|ret|.rvb_set_script_tile_at_done"
-If RV(&HE7) Then writeAssemblyString fOut, "; BEH AT EXPRESION RVALUE|cp 0xE7|jr  nz, rvb_set_script_beh_at_done|push bc|; Read two rvalues|call read_x_y|ld  a, (sc_x)|ld  c, a|ld  a, (sc_y)|call _attr_2|ld  a, l|pop bc|ret|.rvb_set_script_beh_at_done"
+If RV(&HE8) Then writeAssemblyString fOut, "; TILE AT EXPRESION RVALUE|cp 0xE8|jr  nz, rvb_set_script_tile_at_done|push bc|; This may be a parameter of something which uses sc_x, sc_y|ld  hl, (sc_x)|push hl|; Read two rvalues|call read_x_y|ld  a, (sc_x)|ld  c, a|ld  a, (sc_y)|call qtile_do|ld  a, l|pop hl|ld  (sc_x), hl|pop bc|ret|.rvb_set_script_tile_at_done"
+If RV(&HE7) Then writeAssemblyString fOut, "; BEH AT EXPRESION RVALUE|cp 0xE7|jr  nz, rvb_set_script_beh_at_done|push bc|; This may be a parameter of something which uses sc_x, sc_y|ld  hl, (sc_x)|push hl|; Read two rvalues|call read_x_y|ld  a, (sc_x)|ld  c, a|ld  a, (sc_y)|call _attr_2|ld  a, l|pop hl|ld  (sc_x), hl|pop bc|ret|.rvb_set_script_beh_at_done"
 If RV(&HE6) Then writeAssemblyString fOut, "; DIALOG EXPRESION RVALUE|cp 0xE6|jr  nz, rvb_set_script_dialog_done|; Read three addresses|call read_addr|ld  (_addr1), hl|call read_addr|ld  (_addr2), hl|call read_addr|ld  (_addr3), hl|; this is a C function in the engine:|call _run_dialog|; run dialog returns result in L|ld  a, l|ret|.rvb_set_script_dialog_done"
 
 writeAssemblyString fOut, "ld  d, 0|ld  e, a|ld  hl, _flags|add hl, de|ld  a, (hl)|ret"
 writeAssemblyString fOut, ".read_x_y|call read_vbyte|ld  (sc_x), a|call read_vbyte|ld  (sc_y), a|ret"
-IF AU(&HE6) Or AU(&H70) Or RV(&HE6) Or RV(&H70) Then writeAssemblyString fOut, ".read_addr|call read_byte|ld  c, a|call read_byte|ld  h, a|ld  l, c|ret"
+IF AU(&HE6) Or AU(&HF4) Or AU(&H70) Or RV(&HE6) Or RV(&H70) Then writeAssemblyString fOut, ".read_addr|call read_byte|ld  c, a|call read_byte|ld  h, a|ld  l, c|ret"
 writeAssemblyString fOut, ";; Read flag index and value, returns pointer in HL and value in A.|.read_i_v|call read_vbyte  		; Read flag index|ld  c, a|call read_vbyte 		; Read value|ld  (sc_y), a"
 writeAssemblyString fOut, "ld  a, c  				; C = flag index"
 If LV(&HFE) Then writeAssemblyString fOut, "; NPANT LVALUE|cp  0xFE|jr  nz, riv_set_n_pant_done|ld  hl, _n_pant|jr  read_i_v_cont|.riv_set_n_pant_done"

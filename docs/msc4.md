@@ -1,7 +1,7 @@
 # MSC4 — Mojon Script Compiler 4
 ## Especificación del lenguaje de scripts y de su integración con el motor
 
-*Aplica a:* `msc4/msc4.bas` / `msc4/msc4.exe` — versión `msc v4.6.20260729`.
+*Aplica a:* `msc4/msc4.bas` / `msc4/msc4.exe` — versión `msc v4.6.20261224`.
 *Implementación de referencia:* `msc4/`.
 *Juego de referencia:* `games/papaya` (motor MK1 v3.2, CPC + ZX Spectrum).
 *Versión en inglés:* [msc4-scripting.md](./msc4-scripting.md).
@@ -1107,6 +1107,13 @@ silenciosamente) en tus scripts.
 | 10 | Una referencia a flag inválida como `$F` se convertía silenciosamente en el flag 0. | Ahora es un error. |
 | 11 | `END IF` se rechazaba con "Unexpected command" y abortaba el análisis de la sección. | `END IF` se acepta como sinónimo de `END`. |
 | 12 | Un script con errores seguía produciendo un `.bin` y un intérprete. | El compilador ahora informa de todos los errores, se niega a escribir el `.bin`, se niega a escribir el intérprete y sale con un estado distinto de cero. |
+| 13 | `CALL` a una subrutina con `_` en el nombre no la encontraba: `SUB NEXT_LEVEL_DO` se guardaba como `next`. | El nombre se lee entero. |
+| 14 | `CALL` a una subrutina que no existe no daba error y saltaba dentro del índice. | Ahora es un error. |
+| 15 | `SET TILE (a, b) = TILE AT (c, d)` ponía el tile en `c, d`. Lo mismo con `BEH AT` como último parámetro. | `TILE AT` y `BEH AT` conservan las coordenadas de quien las usa. |
+| 16 | Leer `HIDE_HOTSPOTS` (o usar el número 240) generaba un intérprete que no ensamblaba. | Etiqueta corregida. Los números ya no cuentan como variables especiales usadas. |
+| 17 | Escribir en `TX`, `TY`, `TN`, `HOTSPOT` o `EN_N` machacaba memoria fuera de `flags[]`. | Ahora es un error. |
+| 18 | Una cláusula de más de 253 bytes generaba un binario corrupto. | Ahora es un error: hay que partirla. |
+| 19 | Un script con `CALL` pero sin `TEXT BOX` ni `DIALOG` generaba un intérprete que no ensamblaba (faltaba `read_addr`). | `read_addr` también se emite con `CALL`. |
 
 Dos cosas más se han cambiado por claridad, sin alterar el comportamiento de
 los scripts correctos:

@@ -298,16 +298,16 @@ ENEMY TOUCHED
 	# We talked to the viejo and selected 2 (GO)
 	IF %DIALOG_RES = 2
 	THEN
-		' warp to next level
-		' decide which is the next level
-		' and return it in %JUMP_TO
+		# warp to next level
+		# decide which is the next level
+		# and return it in %JUMP_TO
 		CALL NEXT_LEVEL_DO
 	END
 
 	# Next level 1st screen
 	IF %JUMP_TO > 0
 	THEN
-		WARP_TO %JUMP_TO, 1, 1
+		WARP TO %JUMP_TO, 1, 1
 		%NEW_LEVEL = 1
 		%FLAG_VIEJO = 0
 	END
