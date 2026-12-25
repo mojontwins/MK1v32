@@ -1,15 +1,20 @@
 # MSC4 — Mojon Script Compiler 4
 ## Specification of the scripting language and of its integration with the engine
 
+<<<<<<< HEAD
 *Applies to:* `msc4/msc4.bas` / `msc4/msc4.exe` — version string `msc v4.6.20261224`.
 *Reference implementation:* `msc4/`.
+=======
+*Applies to:* `msc4.exe` with `v=3` — version string `msc v4.11.20261225`.
+*Reference implementation:* https://github.com/mojontwins/msc4.
+>>>>>>> a2794663bb701874ca84f86977aac84a6697251b
 *Reference game:* `games/papaya` (MK1 v3.2 engine, CPC + ZX Spectrum).
 *Spanish version:* [msc4.md](./msc4.md).
 
 > This document describes **MSC4**, the "Mojon Script Compiler 4", as it is actually
-> implemented in `msc4/msc4.bas`. It is *not* a description of the older
+> implemented in `msc4.bas`. It is *not* a description of the older
 > "msc" language documented in `docs/manual_32.md` (chapter 7) nor of the abandoned
-> `msc4/LANGSPECS.md` design notes. Where the implementation and the design
+> `LANGSPECS.md` design notes. Where the implementation and the design
 > notes disagree, **the implementation wins**; every such case is flagged in
 > [§16 Gotchas, and the bugs that were fixed](#16-gotchas-and-the-bugs-that-were-fixed).
 
@@ -243,7 +248,7 @@ Indices 6, 7 and 9 are reserved in the index layout (`TIMER ZERO`, `TILE PUSHED`
 they are *planned* features (see [§16.3](#163-sections-that-are-planned-but-not-implemented)).
 
 `PLAYER GOT SOMETHING` is the canonical name of section 3. (The
-`PLAYER GETS COIN` mentioned in the old `msc4/msc4.md` draft does not
+`PLAYER GETS COIN` mentioned in the old `msc4.md` draft (in msc4's repository) does not
 exist; section 3 fires when the player picks up a hotspot, which in most games
 is an object or a coin.)
 
@@ -1068,7 +1073,7 @@ the things that will bite you first.
 
 ### 16.2 Fixed in this build
 
-The compiler in `msc4/` has been fixed. The changes are listed here
+The compiler has been fixed. The changes are listed here
 because some of them change the *meaning* of things that used to be broken
 (silently) in your scripts.
 
@@ -1086,6 +1091,7 @@ because some of them change the *meaning* of things that used to be broken
 | 10 | A bad flag reference such as `$F` silently became flag 0. | It is now an error. |
 | 11 | `END IF` was rejected with "Unexpected command" and aborted the parsing of the section. | `END IF` is accepted as a synonym of `END`. |
 | 12 | A script with errors still produced a `.bin` and an interpreter. | The compiler now reports every error, refuses to write the `.bin`, refuses to write the interpreter, and exits with a non-zero status. |
+<<<<<<< HEAD
 | 13 | `CALL` to a subroutine with `_` in its name didn't find it: `SUB NEXT_LEVEL_DO` was stored as `next`. | The whole name is read. |
 | 14 | `CALL` to a subroutine which doesn't exist was not an error and jumped into the index. | It is an error now. |
 | 15 | `SET TILE (a, b) = TILE AT (c, d)` placed the tile at `c, d`. Same with `BEH AT` as the last parameter. | `TILE AT` and `BEH AT` keep the coordinates of whoever uses them. |
@@ -1093,6 +1099,9 @@ because some of them change the *meaning* of things that used to be broken
 | 17 | Writing to `TX`, `TY`, `TN`, `HOTSPOT` or `EN_N` trashed memory outside `flags[]`. | It is an error now. |
 | 18 | A clause longer than 253 bytes generated a corrupt binary. | It is an error now: split it. |
 | 19 | A script with `CALL` but no `TEXT BOX` or `DIALOG` generated an interpreter which didn't assemble (`read_addr` was missing). | `read_addr` is also emitted with `CALL`. |
+=======
+| 13 | The name of a `SUB` with `_` was cut short (`SUB NEXT_LEVEL_DO` was `next`), and its `CALL` jumped to a wrong address. | The whole name is kept. A `CALL` to a `SUB` that doesn't exist is an error. |
+>>>>>>> a2794663bb701874ca84f86977aac84a6697251b
 
 Two more things were changed for the sake of clarity, without altering the
 behaviour of correct scripts:
@@ -1518,18 +1527,12 @@ Because the compiler only emits the handlers for the opcodes your script uses,
 the interpreter is as small as your script allows. If you use a new opcode,
 regenerate the interpreter — the game will not work with a stale one.
 
-### 18.5 Rebuilding the compiler
+### 18.5 Updating the compiler
 
-The compiler is written in FreeBASIC. To rebuild it:
+The compiler is written in FreeBASIC, in its own repository:
+https://github.com/mojontwins/msc4. `env\update-msc4.bat` gets it, builds it and
+copies `msc4.exe` to the `utils` folder of `src` and of the games (see appendix
+A of the manual).
 
-```
-fbc msc4.bas mtparser.bas cmdlineparser.bas mt5bitEsc.bas
-```
-
-All four files must be compiled together (the `.bi` files are the
-declarations). Any recent FreeBASIC release works; the compiler was developed
-with 1.08.1.
-
-After rebuilding, remember to copy the new `msc4.exe` to the `utils` folder of
-the games that use it, and to regenerate the interpreters (`.asm`) and the
-bytecode (`.bin`) of those games.
+Then compile the games again, to regenerate their interpreters (`.asm`) and
+bytecode (`.bin`).

@@ -21,7 +21,8 @@ CPC is mode 1 with placeholder graphics and WYZ music.
 | ZX (.tap) | `dev\comp.bat zx` | `dev/comp.sh` |
 | CPC (.cdt + .sna) | `dev\comp.bat cpc` | `dev/comp_cpc.sh` (.sna only) |
 
-The Linux scripts use the Python tools in `utils/py`. Set `Z88DK` to the
+The Linux scripts use the Python tools in `utils/py`, and msc4 for Linux from
+`$MK1_TOOLS` (`env/update-msc4.sh DIR` builds it). Set `Z88DK` to the
 z88dk 1.10 directory. Besides the ports used for Camp Escape, there are
 two new tools:
 

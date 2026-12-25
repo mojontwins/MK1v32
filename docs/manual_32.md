@@ -1144,10 +1144,9 @@ bloque de compilación del script en `comp.bat` y añade `msc4i.asm` a la línea
 
 ## El proceso de compilación
 
-El compilador es `utils/msc4.exe`. Su código fuente está en `msc4/`, en la raíz del
-repositorio (ver el apéndice A): la copia que usa cada juego es la de su propio `utils/`,
-así que cuando reconstruyas el compilador no olvides copiar el `.exe` nuevo a los
-juegos que lo usen.
+El compilador es `utils/msc4.exe`. Su código fuente está en su propio repositorio,
+https://github.com/mojontwins/msc4 (ver el apéndice A). Cada juego usa el `.exe` de su
+propio `utils/`: `env\update-msc4.bat` los pone todos al día.
 
 Se invoca desde `comp.bat`:
 
@@ -1962,28 +1961,35 @@ más importantes:
 
 Los ficheros `.bas` de algunas herramientas están junto a su `.exe` (`mkts_om.bas`,
 `ponedor.bas`, `imanol.bas`, `rle53map_sp.bas`...), así que se pueden reconstruir con
-FreeBASIC. El del compilador de scripts está en `msc4/` (ver el apéndice A).
+FreeBASIC. El del compilador de scripts está en su propio repositorio (ver el apéndice A).
 
 ---
 
-# Apéndice A - Reconstruir el compilador de scripts
+# Apéndice A - Actualizar el compilador de scripts
 
-El compilador `msc4.exe` está escrito en FreeBASIC y su código está en `msc4/` en el
-raíz del repositorio. Para reconstruirlo:
+El compilador `msc4.exe` está escrito en FreeBASIC, y su código está en
+https://github.com/mojontwins/msc4, que es el mismo para todos los motores. En este
+repositorio no hay copia: sólo el `msc4.exe` de cada `utils`. Para ponerlos al día:
 
 ```
-    fbc msc4.bas mtparser.bas cmdlineparser.bas mt5bitEsc.bas
+    env\update-msc4.bat
 ```
 
-Los cuatro ficheros hay que compilarlos juntos (los `.bi` son las declaraciones). Cualquier
-versión reciente de FreeBASIC sirve; se desarrolló con la 1.08.1.
+Baja la última versión, la compila y, si todo ha ido bien, copia el `msc4.exe` nuevo a
+la carpeta `utils` de `src` y de todos los juegos que tienen uno. `env\msc4.commit` dice
+de qué commit son. Hacen falta `git` y FreeBASIC 1.10.1 (`fbc`) en el PATH. Con un commit
+detrás (`env\update-msc4.bat 014d621`) usa esa versión en vez de la última.
 
-Después de reconstruirlo, hay que copiar el `msc4.exe` nuevo a la carpeta `utils` de los
-juegos que lo usen, y regenerar los intérpretes (`.asm`) y el bytecode (`.bin`) de esos
-juegos.
+Después hay que volver a compilar los juegos, para que se regeneren sus intérpretes
+(`.asm`) y su bytecode (`.bin`). El `dev/msc4i.h` de cada juego tiene que ser el del
+esqueleto (`src/dev/msc4i.h`), que es el que va con esta versión del compilador.
 
-En `msc4/` hay además herramientas de apoyo: `decodeFromTextBin.exe` (decodifica un
-`text.bin` a texto legible) y `jumptable_msc.bas` (ayuda a generar tablas de saltos).
+En Linux, `env/update-msc4.sh CARPETA` compila `msc4` y lo deja en esa carpeta, que es la
+que se pone en `MK1_TOOLS` para los `comp.sh`.
+
+En el repositorio de msc4 hay además herramientas de apoyo: `decodeFromTextBin.bas`
+(decodifica un `text.bin` a texto legible) y `jumptable_msc.bas` (ayuda a generar tablas
+de saltos).
 
 # Apéndice B - La estructura del repositorio
 
@@ -1993,7 +1999,6 @@ mk1v32/
   env/        <- el entorno: z88dk10, Mappy, WYZ Tracker, la paleta de CPC, XVI32
   games/      <- los juegos de ejemplo (papaya, ababol, cheril, perils, ...)
   lib/        <- splib2 y cpcrslib, con updatelib.bat para instalarlos
-  msc4/       <- el compilador de scripts MSC4
   src/        <- el esqueleto: copia esto para hacer un juego nuevo
 ```
 

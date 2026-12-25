@@ -47,10 +47,10 @@ reales completos que sirven de referencia: `papaya`, `ababol`, `cheril`, `perils
 mk1v32/
   docs/     manual_32.md (el manual del motor), msc4.md (spec del lenguaje, es),
             msc4-scripting.md (la misma spec en inglés)
-  env/      z88dk10-orig.zip, Mappy, WYZ Tracker, paleta CPC, XVI32
+  env/      z88dk10-orig.zip, Mappy, WYZ Tracker, paleta CPC, XVI32,
+            update-msc4 (.bat / .sh)
   games/    juegos de ejemplo completos
   lib/      splib2 (ZX) y cpcrslib-mt (CPC) + updatelib.bat
-  msc4/     fuente del compilador de scripts (FreeBASIC)
   src/      el esqueleto: punto de partida de todo juego nuevo
 ```
 
@@ -114,14 +114,19 @@ excepción en `pantallas.h:83` que usa `#ifdef SPECCY`.
 
 ### Reconstruir el compilador de scripts
 
-`msc4/msc4.exe` está en FreeBASIC. Se reconstruye con:
+La única fuente de msc4 es https://github.com/mojontwins/msc4, el mismo para todos
+los motores. **Aquí no hay copia de su código**, sólo el `msc4.exe` de cada `utils/`
+(todos el mismo; `env/msc4.commit` dice de qué commit). Para cambiar msc4 se cambia
+allí, y luego:
 
-```
-fbc msc4.bas mtparser.bas cmdlineparser.bas mt5bitEsc.bas
+```bat
+env\update-msc4.bat
 ```
 
-Los `.bi` son declaraciones y van juntos. Luego: copiar el `.exe` a los `utils/` de
-los juegos que lo usen y **regenerar** sus intérpretes y bytecodes.
+que baja el repositorio, lo compila (necesita `git` y `fbc`) y copia el `.exe` a todos
+los `utils/` que tienen uno. En Linux, `env/update-msc4.sh DIR` deja `msc4` en `DIR`
+(la carpeta de `$MK1_TOOLS`). Después hay que **regenerar** los intérpretes y
+bytecodes de los juegos (compilarlos).
 
 ---
 
@@ -596,7 +601,8 @@ lo indica en la parte superior de la ventana: `2b` vs `3b`; se conmuta con `L`).
 - `docs/msc4-scripting.md` — la misma spec en inglés.
 - `src/diary.md` — ideas en curso (disparo en 4 direcciones, escaleras). **No está
   implementado**; no lo des por hecho.
-- `msc4/LANGSPECS.md` — notas de diseño **abandonadas**. No es la spec.
+- `LANGSPECS.md`, en el repositorio de msc4 — notas de diseño **abandonadas**. No es
+  la spec.
 - Apéndice C del manual: lista de lo que la v3.2 **no** tiene (cajas empujables
   completas, motor de espada, jetpac, tiles rompibles/resbalosos, escaleras,
   persistencia, monedas, motor de niveles). No busques esas cosas.

@@ -3,7 +3,7 @@ FASTNPANT 		# IF NPANT = N will generate its own opcode/interpreter
 
 ENTERING ANY
 	# Paint the moon
-	IF TILE AT (8, 1) = 0
+	IF BEH AT (8, 1) = 0
 	THEN
 		# Tile 49 is out of bounds and abuses how the engine work.
 		# It ends up printed with patters from font.png.
