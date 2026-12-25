@@ -1,13 +1,8 @@
 # MSC4 — Mojon Script Compiler 4
 ## Specification of the scripting language and of its integration with the engine
 
-<<<<<<< HEAD
-*Applies to:* `msc4/msc4.bas` / `msc4/msc4.exe` — version string `msc v4.6.20261224`.
-*Reference implementation:* `msc4/`.
-=======
-*Applies to:* `msc4.exe` with `v=3` — version string `msc v4.11.20261225`.
+*Applies to:* `msc4.exe` with `v=3` — version string `msc v4.13.20261225`.
 *Reference implementation:* https://github.com/mojontwins/msc4.
->>>>>>> a2794663bb701874ca84f86977aac84a6697251b
 *Reference game:* `games/papaya` (MK1 v3.2 engine, CPC + ZX Spectrum).
 *Spanish version:* [msc4.md](./msc4.md).
 
@@ -1091,7 +1086,6 @@ because some of them change the *meaning* of things that used to be broken
 | 10 | A bad flag reference such as `$F` silently became flag 0. | It is now an error. |
 | 11 | `END IF` was rejected with "Unexpected command" and aborted the parsing of the section. | `END IF` is accepted as a synonym of `END`. |
 | 12 | A script with errors still produced a `.bin` and an interpreter. | The compiler now reports every error, refuses to write the `.bin`, refuses to write the interpreter, and exits with a non-zero status. |
-<<<<<<< HEAD
 | 13 | `CALL` to a subroutine with `_` in its name didn't find it: `SUB NEXT_LEVEL_DO` was stored as `next`. | The whole name is read. |
 | 14 | `CALL` to a subroutine which doesn't exist was not an error and jumped into the index. | It is an error now. |
 | 15 | `SET TILE (a, b) = TILE AT (c, d)` placed the tile at `c, d`. Same with `BEH AT` as the last parameter. | `TILE AT` and `BEH AT` keep the coordinates of whoever uses them. |
@@ -1099,9 +1093,6 @@ because some of them change the *meaning* of things that used to be broken
 | 17 | Writing to `TX`, `TY`, `TN`, `HOTSPOT` or `EN_N` trashed memory outside `flags[]`. | It is an error now. |
 | 18 | A clause longer than 253 bytes generated a corrupt binary. | It is an error now: split it. |
 | 19 | A script with `CALL` but no `TEXT BOX` or `DIALOG` generated an interpreter which didn't assemble (`read_addr` was missing). | `read_addr` is also emitted with `CALL`. |
-=======
-| 13 | The name of a `SUB` with `_` was cut short (`SUB NEXT_LEVEL_DO` was `next`), and its `CALL` jumped to a wrong address. | The whole name is kept. A `CALL` to a `SUB` that doesn't exist is an error. |
->>>>>>> a2794663bb701874ca84f86977aac84a6697251b
 
 Two more things were changed for the sake of clarity, without altering the
 behaviour of correct scripts:
