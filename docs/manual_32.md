@@ -1978,7 +1978,7 @@ repositorio no hay copia: sólo el `msc4.exe` de cada `utils`. Para ponerlos al 
 Baja la última versión, la compila y, si todo ha ido bien, copia el `msc4.exe` nuevo a
 la carpeta `utils` de `src` y de todos los juegos que tienen uno. `env\msc4.commit` dice
 de qué commit son. Hacen falta `git` y FreeBASIC 1.10.1 (`fbc`) en el PATH. Con un commit
-detrás (`env\update-msc4.bat 014d621`) usa esa versión en vez de la última.
+detrás (`env\update-msc4.bat e144f52`) usa esa versión en vez de la última.
 
 Después hay que volver a compilar los juegos, para que se regeneren sus intérpretes
 (`.asm`) y su bytecode (`.bin`). El `dev/msc4i.h` de cada juego tiene que ser el del
