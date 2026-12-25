@@ -1,15 +1,15 @@
 # MSC4 — Mojon Script Compiler 4
 ## Especificación del lenguaje de scripts y de su integración con el motor
 
-*Aplica a:* `msc4/msc4.bas` / `msc4/msc4.exe` — versión `msc v4.6.20260729`.
-*Implementación de referencia:* `msc4/`.
+*Aplica a:* `msc4.exe` con `v=3` — versión `msc v4.11.20261225`.
+*Implementación de referencia:* https://github.com/mojontwins/msc4.
 *Juego de referencia:* `games/papaya` (motor MK1 v3.2, CPC + ZX Spectrum).
 *Versión en inglés:* [msc4-scripting.md](./msc4-scripting.md).
 
 > Este documento describe **MSC4**, el "Mojon Script Compiler 4", tal y como está
-> realmente implementado en `msc4/msc4.bas`. No es una descripción del
+> realmente implementado en `msc4.bas`. No es una descripción del
 > lenguaje "msc" antiguo documentado en `docs/manual_32.md` (capítulo 7) ni de las
-> notas de diseño abandonadas de `msc4/LANGSPECS.md`. Cuando la
+> notas de diseño abandonadas de `LANGSPECS.md`. Cuando la
 > implementación y las notas de diseño no coincidan, **manda la implementación**;
 > todos esos casos se señalan en
 > [§16. Trucos y errores corregidos](#16-trucos-y-errores-corregidos).
@@ -253,7 +253,7 @@ compilador: son funcionalidades *planificadas* (ver
 [§16.3](#163-secciones-planificadas-pero-no-implementadas)).
 
 `PLAYER GOT SOMETHING` es el nombre canónico de la sección 3. (El
-`PLAYER GETS COIN` que menciona el borrador antiguo de `msc4/msc4.md` no
+`PLAYER GETS COIN` que menciona el borrador antiguo de `msc4.md` (el del repositorio de msc4) no
 existe; la sección 3 se dispara cuando el jugador recoge un hotspot, que en
 la mayoría de los juegos es un objeto o una moneda.)
 
@@ -1089,7 +1089,7 @@ van a morder primero.
 
 ### 16.2 Corregido en esta versión
 
-El compilador de `/msc4` ha sido corregido. Los cambios se listan aquí
+El compilador ha sido corregido. Los cambios se listan aquí
 porque algunos cambian el *significado* de cosas que antes estaban rotas (y
 silenciosamente) en tus scripts.
 
@@ -1107,6 +1107,7 @@ silenciosamente) en tus scripts.
 | 10 | Una referencia a flag inválida como `$F` se convertía silenciosamente en el flag 0. | Ahora es un error. |
 | 11 | `END IF` se rechazaba con "Unexpected command" y abortaba el análisis de la sección. | `END IF` se acepta como sinónimo de `END`. |
 | 12 | Un script con errores seguía produciendo un `.bin` y un intérprete. | El compilador ahora informa de todos los errores, se niega a escribir el `.bin`, se niega a escribir el intérprete y sale con un estado distinto de cero. |
+| 13 | El nombre de una `SUB` con `_` se cortaba (`SUB NEXT_LEVEL_DO` era `next`), y su `CALL` saltaba a una dirección equivocada. | El nombre se guarda entero. Un `CALL` a una `SUB` que no existe es un error. |
 
 Dos cosas más se han cambiado por claridad, sin alterar el comportamiento de
 los scripts correctos:
@@ -1538,18 +1539,12 @@ Como el compilador sólo emite los handlers de los opcodes que tu script usa,
 el intérprete es tan pequeño como tu script permita. Si usas un opcode nuevo,
 regenera el intérprete: el juego no funcionará con uno viejo.
 
-### 18.5 Reconstruir el compilador
+### 18.5 Actualizar el compilador
 
-El compilador está escrito en FreeBASIC. Para reconstruirlo:
+El compilador está escrito en FreeBASIC, en su propio repositorio:
+https://github.com/mojontwins/msc4. `env\update-msc4.bat` lo baja, lo compila y
+copia el `msc4.exe` a la carpeta `utils` de `src` y de los juegos (ver el
+apéndice A del manual).
 
-```
-fbc msc4.bas mtparser.bas cmdlineparser.bas mt5bitEsc.bas
-```
-
-Los cuatro ficheros hay que compilarlos juntos (los `.bi` son las
-declaraciones). Sirve cualquier versión reciente de FreeBASIC; el compilador
-se desarrolló con la 1.08.1.
-
-Tras reconstruirlo, recuerda copiar el nuevo `msc4.exe` a la carpeta `utils`
-de los juegos que lo usen, y regenerar los intérpretes (`.asm`) y el bytecode
-(`.bin`) de esos juegos.
+Después hay que compilar los juegos otra vez, para regenerar los intérpretes
+(`.asm`) y el bytecode (`.bin`).

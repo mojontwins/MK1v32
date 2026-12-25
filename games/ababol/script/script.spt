@@ -229,7 +229,7 @@ PRESS FIRE AT ANY
 		%CARRYING = EMPTY
 
 		# Delete tile
-		SET TILE (%GX, %GY), 0
+		SET TILE (%GX, %GY) = 0
 
 		# Set the right GATE flag.
 		$%G = 1

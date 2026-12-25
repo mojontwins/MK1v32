@@ -53,15 +53,15 @@ in `dev/custom.h`, and the text box plus `EXTERN` hooks in `dev/extern.h`.
 ## Building
 
 **Linux:** `cd dev && Z88DK=/path/to/z88dk10-orig ./comp.sh`
-(`./comp.sh justcompile` recompiles only the script and C). The tools are
-Python 3 + Pillow ports in `utils/py`:
+(`./comp.sh justcompile` recompiles only the script and C). It needs msc4 for
+Linux: `env/update-msc4.sh DIR` builds it from its repository; set `MK1_TOOLS` to
+`DIR`. The other tools are Python 3 + Pillow ports in `utils/py`:
 
 | Python | Original |
 |---|---|
 | `zxgfx.py ts2bin / sprcnv / png2scr` | `ts2bin.exe`, `sprcnv.exe`, `png2scr.exe` (same colour rules and layout) |
 | `mk1data.py rle53map / ene2h / mktap` | `rle53map_sp.exe`, `ene2h.exe`, `bas2tap.exe` + `bin2tap.exe` |
 | `zx0.py` | `zx0.exe` (greedy parser, ~5% bigger; each run is verified by decoding it with a bit-exact model of `dzx0_standard`) |
-| `msc4.py` | `msc4.exe` v4.6.20260729 (line-by-line port, interpreter templates verbatim) |
 | `apor2mk1.py` | Aportador's export (+ an optional full-map preview PNG) |
 
 `utils/build_z88dk_linux.sh` explains how the Linux z88dk was built. The
@@ -82,12 +82,10 @@ guards/dogs/uniform, wire cutters, bribe and gate, night clock. To get a snapsho
 
 ## Notes on the engine and tools found along the way
 
-* `msc4.exe` emits `read_addr` only for TEXT BOX / DIALOG, but `CALL` needs it
-  too. The port emits it for `CALL` as well, and reports `CALL` to an undefined
-  sub (the original silently produced a bad address). The `HIDE_HOTSPOTS`
-  rvalue handler in the original has a label typo. The port fixes it.
-* Section headers are tokenised with `_` as a separator, so a `SUB` name with
-  `_` never matches its `CALL`. `THEN`/`END` lines can't carry comments.
+* Fixed in msc4 since then: `read_addr` when a script only uses `CALL`, `CALL`
+  to an undefined sub (now an error), the label of the `HIDE_HOTSPOTS` rvalue
+  handler, and `SUB` names with `_`.
+* `THEN`/`END` lines can't carry comments.
   Literals are 0–254 (255 is the indirection marker).
 * The committed `script.spt.bin` files in `games/` predate the current
   compiler. They still emit the clause terminator after `BREAK`, so they don't

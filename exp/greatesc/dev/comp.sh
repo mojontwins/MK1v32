@@ -13,6 +13,9 @@ cd "$(dirname "$0")"
 game=greatesc
 PY="python3 -I"
 U=../utils/py
+# msc4 for Linux: env/update-msc4.sh builds it from its repository
+MSC4=${MK1_TOOLS:-$PWD/../utils}/msc4
+[ -x "$MSC4" ] || { echo "There is no $MSC4: run env/update-msc4.sh DIR, and set MK1_TOOLS to DIR"; exit 1; }
 Z88DK=${Z88DK:-$HOME/z88dk10-orig}
 export PATH="$Z88DK/linbin:$Z88DK/bin:$PATH"
 export ZCCCFG="$Z88DK/lib/config/"
@@ -55,7 +58,7 @@ fi
 
 echo "Making script"
 cd ../script
-$PY ../utils/py/msc4.py in=script.spt v=3 target=zx interpreter=msc4i.asm text=text.bin debug > ../dev/msc.txt || { tail -20 ../dev/msc.txt; exit 1; }
+"$MSC4" in=script.spt v=3 target=zx interpreter=msc4i.asm text=text.bin debug > ../dev/msc.txt || { tail -20 ../dev/msc.txt; exit 1; }
 cp script.spt.bin text.bin ../dev/
 mv msc4i.asm ../dev/
 cd ../dev
