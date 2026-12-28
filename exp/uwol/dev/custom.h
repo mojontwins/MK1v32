@@ -59,6 +59,7 @@ unsigned int uwol_score;
 signed char uwol_time; 						// -1 = the fanty is out
 unsigned char uwol_nude;
 unsigned char uwol_exit; 					// Exits are shown
+unsigned char uwol_exits; 					// Which: bit 0 left arrow, bit 1 right arrow
 unsigned char uwol_bonus; 					// Extra lives given
 unsigned char uwol_good; 					// For game_ending ()
 unsigned char uwol_visited [UWOL_ROOMS];
@@ -68,6 +69,8 @@ unsigned char uwol_fanty_t; 				// Its original type
 unsigned char uwol_num_buf [6];
 unsigned int uwol_max;
 unsigned char uwol_i;
+
+void uwol_fanty_restore (void);
 
 void uwol_set_zone (void) {
 	if (uwol_level < 4) uwol_zone = 0;
@@ -956,10 +959,12 @@ void uwol_shirt (void) {
 void uwol_open_exits (void) {
 	// Arrows (or the doors at the bottom of the pyramid) on the floor, if
 	// there's room above them. They are solid, like the original's.
+	// Only the arrows that get drawn work.
+	uwol_exits = 0;
 	gpit = uwol_level < UWOL_LAST_LEVEL ? UWOL_ARROW_L : UWOL_DOOR;
-	if (map_attr [15 * 8 + 1] == 0) set_map_tile (1, 9, gpit, 8);
+	if (map_attr [15 * 8 + 1] == 0) { set_map_tile (1, 9, gpit, 8); uwol_exits = 1; }
 	if (uwol_level < UWOL_LAST_LEVEL) gpit = UWOL_ARROW_R;
-	if (map_attr [15 * 8 + 12] == 0) set_map_tile (12, 9, gpit, 8);
+	if (map_attr [15 * 8 + 12] == 0) { set_map_tile (12, 9, gpit, 8); uwol_exits |= 2; }
 
 	// Everybody out but the fanty
 	for (gpit = 0; gpit < 3; gpit ++) {
@@ -975,7 +980,8 @@ void uwol_open_exits (void) {
 }
 
 void uwol_leave (unsigned char right) {
-	uwol_score += 100 + 5 * (uwol_time > 0 ? uwol_time : 0);
+	// Points only the first time: visited rooms give nothing.
+	if (uwol_visited [n_pant] == 0) uwol_score += 100 + 5 * (uwol_time > 0 ? uwol_time : 0);
 	uwol_visited [n_pant] = 1;
 	uwol_fanty_restore ();
 	hotspots [n_pant].tipo = 0;
@@ -1068,6 +1074,36 @@ void uwol_leave (unsigned char right) {
 	void before_vsync (void) {
 		if (player.estado & EST_MUR) return;
 
+		// Coins, then exits. Before the hits: when the last coin goes, the
+		// enemies go too, and a hit in this same frame doesn't count.
+		if (uwol_coins) {
+			rdx = (gpx + 8) >> 4;
+			rdy = (gpy + 8) >> 4;
+			if (rdy < 10) {
+				gpit = map_buff [15 * rdy + rdx] - UWOL_COIN_TILE;
+				if (gpit < 4) {
+					set_map_tile (rdx, rdy, uwol_zone, 0);
+					uwol_coins --;
+					uwol_total_coins ++;
+					uwol_score ++;
+					uwol_hud_coins ();
+					uwol_hud_score ();
+					peta_el_beeper (SFX_COIN);
+					if (uwol_coins == 0) {
+						uwol_open_exits ();
+						player.is_dead = 0;
+					}
+				}
+			}
+		} else if (uwol_exit == 0) {
+			uwol_open_exits ();
+		} else if ((pad0 & sp_DOWN) == 0 && player.possee && gpy == 128) {
+			// Standing on a drawn arrow (they are on row 9)
+			rdx = (gpx + 8) >> 4;
+			if (rdx == 1 && (uwol_exits & 1)) { uwol_leave (0); return; }
+			if (rdx == 12 && (uwol_exits & 2)) { uwol_leave (1); return; }
+		}
+
 		// Hit: lose the clothes, or die if already naked.
 		if (player.is_dead) {
 			if (uwol_nude) {
@@ -1093,30 +1129,6 @@ void uwol_leave (unsigned char right) {
 		#ifdef CPC
 			if (uwol_time_pending && !UWOL_OVER_TIME) uwol_hud_time ();
 		#endif
-
-		// Coins, then exits.
-		if (uwol_coins) {
-			rdx = (gpx + 8) >> 4;
-			rdy = (gpy + 8) >> 4;
-			if (rdy < 10) {
-				gpit = map_buff [15 * rdy + rdx] - UWOL_COIN_TILE;
-				if (gpit < 4) {
-					set_map_tile (rdx, rdy, uwol_zone, 0);
-					uwol_coins --;
-					uwol_total_coins ++;
-					uwol_score ++;
-					uwol_hud_coins ();
-					uwol_hud_score ();
-					peta_el_beeper (SFX_COIN);
-				}
-			}
-		} else if (uwol_exit == 0) {
-			uwol_open_exits ();
-		} else if ((pad0 & sp_DOWN) == 0) {
-			rdx = (gpx + 8) >> 4;
-			if (rdx == 1) uwol_leave (0);
-			else if (rdx == 12) uwol_leave (1);
-		}
 
 		// Extra lives at 1000 and 2500
 		if ((uwol_bonus == 0 && uwol_score >= 1000) || (uwol_bonus == 1 && uwol_score >= 2500)) {

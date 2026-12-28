@@ -5,7 +5,7 @@
 
 	org $BA00
 
-	defc COLORES_CARGA = $564E
+	defc COLORES_CARGA = $4E57
 
 	INCLUDE "sizes.inc"
 

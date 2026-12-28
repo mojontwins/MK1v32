@@ -25,7 +25,10 @@ La pantalla de carga del CPC es `gfx/cpc/loading.png`, con su paleta, `gfx/cpc/p
 - **Cinta**: `system/uwpre.asm` (`RUN""`) carga `system/uwloader.asm` en `BA00`. Este pone la pantalla en negro, carga la pantalla de carga comprimida con zx0, la descomprime en `C000` y pone su paleta. Luego carga el juego (también con zx0), lo descomprime en `0400` y lo arranca.
 - **Disco**: `RUN"UWOL` arranca `UWOL.BIN` (`system/uwdisk.asm`, en `8000`). Con el firmware, pone el modo 0 y la paleta de la pantalla de carga. Luego carga `UWOL.SCR` (la pantalla) en `C000` y `UWOLGAME.BIN` (el juego) en `0400`, y lo arranca.
 
-`tools/uwol_conv.py` es de un solo uso: convierte los datos y los gráficos del original (`orig/`).
+`tools/uwol_conv.py` es de un solo uso: convierte los datos y los gráficos del original (`orig/`). Corrige dos datos del original:
+
+- en la pantalla 43 un enemigo llegaba hasta la columna 13, dentro de la banda negra de la derecha; ahora se para en la 12 (también corregido en `enems/enems.ene`);
+- en la pantalla 35 (nivel 8, la de la derecha), la plataforma izquierda de la fila 3 es un tile más larga (columnas 4-7), para que se pueda saltar a la de la derecha bajo el techo: con 3 tiles de hueco el salto sólo salía en un frame concreto (también corregido en `dev/rooms.h`).
 
 ## Qué es vanilla y qué es custom
 
@@ -65,14 +68,14 @@ De lo añadido al motor para Uwol, usa:
   - `entering_screen`: Uwol vestido abajo a la izquierda, tiempo = monedas × 2, marcador.
   - `before_vsync`:
     - el tiempo y el fanty;
-    - las monedas;
+    - las monedas; al coger la última se abren las salidas en el mismo frame;
     - las salidas;
-    - los golpes: el primero quita la ropa y saca la camiseta; el segundo mata;
+    - los golpes: el primero quita la ropa y saca la camiseta; el segundo mata. Van después de las monedas: un golpe en el mismo frame en el que se coge la última moneda no cuenta (antes te mataba un enemigo que estaba a punto de desaparecer);
     - las vidas extra a los 1000 y 2500 puntos.
 - **Frames:** `player_custom_frame` es la selección vanilla + 8 si Uwol va desnudo.
 - **Muerte:** `player_move_override` hace la secuencia de muerte del original: salto, caída fuera de la pantalla y vuelta al inicio parpadeando.
 - **Fanty:** es un enemigo custom de tipo 6, con el movimiento original pasado a asm en `extra_enems_move`. Se pone en un hueco libre o en lugar del enemigo 2.
-- **Salidas:** cuando se acaban las monedas salen las flechas (puertas en el último nivel) y se quitan los enemigos, salvo el fanty. Se marcan como muertos con `ENEMIES_MAY_DIE`; `init_malotes` los recupera al empezar otra partida.
+- **Salidas:** cuando se acaban las monedas salen las flechas (puertas en el último nivel) y se quitan los enemigos, salvo el fanty. Una flecha sólo sale si hay hueco encima, y sólo funcionan las que salen (`uwol_exits`); en 9 pantallas sólo sale la izquierda. Para salir hay que estar de pie sobre la flecha y pulsar abajo. Las pantallas ya visitadas no dan puntos al salir. (El original tenía las tres cosas mal: miraba sólo la x, salieran o no las flechas, y sumaba siempre.) Se marcan como muertos con `ENEMIES_MAY_DIE`; `init_malotes` los recupera al empezar otra partida.
 - **Flicks:** salir por un lado es entrar por el otro (al estar del todo dentro de la columna negra); caerse por abajo mata.
 - **Pantallas:** título, pirámide (con tiles), final (un dibujo y dos textos impresos) y game over (vanilla).
 

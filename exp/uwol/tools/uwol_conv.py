@@ -71,6 +71,13 @@ for k in range (10):
 	if ink == pap: ink = 7
 	rooms.append ({'desc': ink | (pap << 3), 'objs': objs, 'movs': r ['movs'], 'coins': r ['coins']})
 
+# Room 35 (level 8, the rightmost one): the left platform of row 3 is one
+# tile longer (columns 4-7), so the jump to the right one, under the ceiling,
+# can be done. With 3 tiles it was all but impossible.
+w = rooms [35]['objs'][2]
+assert w == 0x333e
+rooms [35]['objs'][2] = w + 0x10
+
 def room_attr (k):
 	a = rooms [k]['desc'] & 63
 	ink, pap = a & 7, a >> 3
@@ -126,6 +133,9 @@ for k in range (55):
 			continue
 		a, b, y, ty, v = (m >> 12) & 15, (m >> 8) & 15, (m >> 4) & 15, (m >> 1) & 3, m & 1
 		assert ty < 3
+		# The playfield is columns 1-12: one enemy (room 43) walked to 13,
+		# into the right stripe. Keep them inside.
+		b = min (b, 11)
 		ene += bytes ([ty + 1, a + 1, y, b + 1, y, v + 1, 0, 0])
 for k in range (55):
 	ene += bytes (2) 							# no hotspots

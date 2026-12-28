@@ -51,14 +51,17 @@ void main (void) {
 		// Here the title screen
 		title_screen ();
 	
+		/*
 		#ifndef DIRECT_TO_PLAY
 			blackout ();
 		#endif
+		*/
 		
 		#if defined CPC && defined AUTO_SPLIT && !defined ALWAYS_SPLIT
 			do_split = 1;
 		#endif
 
+		/*
 		#ifndef DIRECT_TO_PLAY
 			#ifndef CPC
 				#asm
@@ -74,6 +77,7 @@ void main (void) {
 				cpc_ShowTileMap (1);
 			#endif
 		#endif
+		*/
 
 		#ifdef ACTIVATE_SCRIPTING
 			#asm 
@@ -130,9 +134,11 @@ void main (void) {
 				ld  (_on_pant), a
 		#endasm
 
+		/*
 		#ifdef CPC
 			AY_PLAY_MUSIC (1);
 		#endif
+		*/
 
 		#ifdef ENABLE_CUSTOM_CODE
 			entering_game ();

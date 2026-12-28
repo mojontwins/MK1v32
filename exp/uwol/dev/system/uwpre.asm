@@ -3,7 +3,7 @@
 
 	org $0400
 
-	defc COLORES_CARGA = $445F
+	defc COLORES_CARGA = $4E57
 
 	INCLUDE "sizes.inc"
 

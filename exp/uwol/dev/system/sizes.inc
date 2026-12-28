@@ -1,3 +1,3 @@
-	defc SCR_SIZE = 8334
-	defc MAIN_SIZE = 19692
+	defc SCR_SIZE = 7286
+	defc MAIN_SIZE = 18541
 	defc LOADER_SIZE = 317

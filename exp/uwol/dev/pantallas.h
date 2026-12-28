@@ -183,6 +183,8 @@ void uwol_brick (unsigned char k) {
 }
 
 void show_pyramid (void) {
+	cortina ();
+	
 	// The original's pyramid screen: logo, a brick per room (visited, current)
 	// and how it's going.
 	saca_a_todo_el_mundo_de_aqui ();
@@ -205,15 +207,15 @@ void show_pyramid (void) {
 	}
 
 	draw_coloured_tile (3, 18, 25);
-	draw_text (5, 19, TXT (71) "X");
+	draw_text (5, 19, TXT (71) "*");
 	draw_num (6, 19, player.life, 2);
 
 	draw_text (10, 19, TXT (4) "SCORE");
-	draw_text (15, 19, TXT (7) "X");
+	draw_text (15, 19, TXT (7) "*");
 	draw_num (16, 19, uwol_score, 5);
 
 	draw_coloured_tile (23, 18, 26);
-	draw_text (25, 19, TXT (71) "X");
+	draw_text (25, 19, TXT (71) "*");
 	draw_num (26, 19, uwol_total_coins, 3);
 
 	SCREEN_UPDATE;
@@ -221,7 +223,7 @@ void show_pyramid (void) {
 	// Until a control is pressed, like the original
 	no_break ();
 	do espera_activa (250); while (pad_this_frame == 0xff);
-
+	cortina ();
 	uwol_marco ();
 }
 

@@ -1,2 +1,2 @@
-	defc MAIN_SIZE = 32958
+	defc MAIN_SIZE = 33007
 	defc RAM1_SIZE = 5192
