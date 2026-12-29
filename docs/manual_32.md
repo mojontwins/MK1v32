@@ -1719,8 +1719,10 @@ dirección en la que se mueve, o para que se caiga en vertical.
 
 Con `PLAYER_CUSTOM_MOVE` el motor no mueve al jugador: lee las teclas y llama a esta
 función, que lo hace todo. Tiene que mover `player.x`, `player.y`, `player.vx` y
-`player.vy`, dejar en `gpx` y `gpy` la posición en píxeles, poner `player.possee` y
-elegir `player.next_frame`. Lo que no cambia es todo lo de alrededor: enemigos,
+`player.vy`, dejar en `gpx` y `gpy` la posición en píxeles y poner `player.possee`. El
+frame, de dos maneras: con `PLAYER_CUSTOM_FRAME`, el motor lo elige después con
+`player_custom_frame ()`, como siempre; sin ella, el motor no lo toca y tu función tiene
+que poner `player.next_frame`. Lo que no cambia es todo lo de alrededor: enemigos,
 *hotspots*, tiles que matan, el script y el cambio de pantalla. `player_custom_veng ()` y
 `player_custom_heng ()` no se usan (no hay motor que modificar). Los Ramiro
 (`exp/ramiros`) lo usan con su motor en `addons/ramiro.h`.

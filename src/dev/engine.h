@@ -2019,114 +2019,118 @@ void move (void) {
 	//                       Select frame
 	// =================================================
 
-	#ifdef PLAYER_CUSTOM_FRAME
-		player.frame = player_custom_frame ();
+	// With PLAYER_CUSTOM_MOVE, player_custom_move () sets player.next_frame,
+	// unless the frame comes from player_custom_frame ().
+	#if !defined PLAYER_CUSTOM_MOVE || defined PLAYER_CUSTOM_FRAME
+		#ifdef PLAYER_CUSTOM_FRAME
+			player.frame = player_custom_frame ();
 
-	#elif defined PLAYER_MOGGY_STYLE
-		/*
-		player.frame = player.facing;
-		if (thrusting) player.frame += (((rdi ? gpx : gpy) >> 3) & 1); 
-		*/
-		#asm
-				ld  c, 0
+		#elif defined PLAYER_MOGGY_STYLE
+			/*
+			player.frame = player.facing;
+			if (thrusting) player.frame += (((rdi ? gpx : gpy) >> 3) & 1); 
+			*/
+			#asm
+					ld  c, 0
 
-				ld  a, (_thrusting)
-				or  a 
-				jr  z, m_frame_set
+					ld  a, (_thrusting)
+					or  a 
+					jr  z, m_frame_set
 
-				ld  a, (_rdi)
-				or  a 
+					ld  a, (_rdi)
+					or  a 
 
-				ld  a, (_gpx)
-				jr  nz, m_frame_thrust_set
-				ld  a, (_gpy)
+					ld  a, (_gpx)
+					jr  nz, m_frame_thrust_set
+					ld  a, (_gpy)
 
-			.m_frame_thrust_set
-				srl a 
-				srl a 
-				srl a 
-				and 1 
-				ld  c, a
+				.m_frame_thrust_set
+					srl a 
+					srl a 
+					srl a 
+					and 1 
+					ld  c, a
 				
-			.m_frame_set
-				ld  a, (_player + 22)		// player.facing
-				add c
-				ld  (_player + 20), a 		// player.frame
-		#endasm
+				.m_frame_set
+					ld  a, (_player + 22)		// player.facing
+					add c
+					ld  (_player + 20), a 		// player.frame
+			#endasm
 
-	#else
+		#else
 			
-		#asm
-				ld  c, 3 
+			#asm
+					ld  c, 3 
 				
-				// if player.possee == 0 && player.gotten == 0
-				ld  a, (_player + 26) 		// player.possee 
-				ld  b, a 
-				ld  a, (_player + 25) 		// player.gotten 
-				or  b
-				jr  z, m_frame_set
+					// if player.possee == 0 && player.gotten == 0
+					ld  a, (_player + 26) 		// player.possee 
+					ld  b, a 
+					ld  a, (_player + 25) 		// player.gotten 
+					or  b
+					jr  z, m_frame_set
 
-			.m_frame_on_something
+				.m_frame_on_something
 
-				ld  a, (_thrusting)
-				or  a 
-				jr  z, m_frame_still 		// Not thrusting -> still
+					ld  a, (_thrusting)
+					or  a 
+					jr  z, m_frame_still 		// Not thrusting -> still
 
-				ld  hl, (_player + 6) 		// player.vx
-				ld  a, h 
-				or  l 
-				jr  z, m_frame_still 		// Not moving -> still
+					ld  hl, (_player + 6) 		// player.vx
+					ld  a, h 
+					or  l 
+					jr  z, m_frame_still 		// Not moving -> still
 
-				ld  a, (_gpx)
-				srl a 
-				srl a 
-				srl a 
+					ld  a, (_gpx)
+					srl a 
+					srl a 
+					srl a 
 
-			#ifdef PLAYER_ALTERNATE_ANIMATION
-					// de / hl, module in de 
-					ld  d, 0 
-					ld  e, a 
-					ld  hl, 3 
-					call l_div_u
-					ld  c, e 				// (_gpx >> 3) % 3
-			#else
-					and 3 
-					ld  h, 0 
-					ld  l, a 
-					ld  de, _player_walk_cycle 
-					add hl, de 
-					ld  c, (hl)
-			#endif
-				jr  m_frame_set
+				#ifdef PLAYER_ALTERNATE_ANIMATION
+						// de / hl, module in de 
+						ld  d, 0 
+						ld  e, a 
+						ld  hl, 3 
+						call l_div_u
+						ld  c, e 				// (_gpx >> 3) % 3
+				#else
+						and 3 
+						ld  h, 0 
+						ld  l, a 
+						ld  de, _player_walk_cycle 
+						add hl, de 
+						ld  c, (hl)
+				#endif
+					jr  m_frame_set
 
-			.m_frame_still
+				.m_frame_still
 
-			#ifdef PLAYER_ALTERNATE_ANIMATION
-				ld  c, 0
-			#else
-				ld  c, 1
-			#endif
+				#ifdef PLAYER_ALTERNATE_ANIMATION
+					ld  c, 0
+				#else
+					ld  c, 1
+				#endif
 
-			.m_frame_set
-				ld  a, (_player + 22) 		// player.facing
-				add c
-				ld  (_player + 20), a 		// flayer.frame
-		#endasm 
+				.m_frame_set
+					ld  a, (_player + 22) 		// player.facing
+					add c
+					ld  (_player + 20), a 		// flayer.frame
+			#endasm 
+		#endif
+
+		//player.next_frame = sprite_cells [player.frame];
+		#asm
+				ld  hl, (_player + 20) 		// player.frame 
+				ld  h, 0
+				add hl, hl 
+				ld  de, _sprite_cells 
+				add hl, de 
+				ld  a, (hl) 
+				inc hl 
+				ld  h, (hl)
+				ld  l, a 
+				ld  (_player + 17), hl 		// player.next_frame
+		#endasm
 	#endif
-
-	//player.next_frame = sprite_cells [player.frame];
-	#asm
-			ld  hl, (_player + 20) 		// player.frame 
-			ld  h, 0
-			add hl, hl 
-			ld  de, _sprite_cells 
-			add hl, de 
-			ld  a, (hl) 
-			inc hl 
-			ld  h, (hl)
-			ld  l, a 
-			ld  (_player + 17), hl 		// player.next_frame
-	#endasm
 }
 
 void shl_player_coords (void) {
