@@ -10,7 +10,15 @@
 	#define MIN_FAPS_PER_FRAME 		3		// 50 / N fps if possible
 #else
 	#define MIN_FAPS_PER_FRAME 		2
+//#define MODE_128K_DUAL 					// ZX: on a 128K, WYZ music & AY effects from RAM1 (see speccy.h)
+//#define SFX_IDLE_PLAYER 					// ZX: non blocking beeper effects in the idle frame time (sfx_player.h)
+//#define SFX_MIN_SLICE 			1500 	// ZX: with SFX_IDLE_PLAYER, minimum sound per frame (~21 T-states units)
+//#define WYZ_FX_CHANNEL 			0 		// CPC: effects over channel A (drums on B), as the original
+#define WYZ_SONG_BUFFER 			0x8B47 	// CPC: 0x9000 - 1209, the biggest .mus (lala-ingame.mus); comp_cpc checks it
 	#define PLAYER_TALL 					// ZX: 16x24 Yun (gfx/speccy/player.png), drawn 8 px above her 16x16 box, like the NES
+//#define BIG_SPRITES 					// 16x32 player and enemies, 16 px above their 16x16 box (CPC: with CD_GEOMETRY)
+//#define BIG_SPR_FRAME0 		spr_tall 	// (ZX, BIG_SPRITES) the frame the big sprites are created with
+//#define PLAYER_SPR_DX 			_my_dx	// (ZX) a byte of yours: x of the player's sprite relative to gpx
 #endif
 
 #include "yun_level.h"					// load constants (hand-written)
@@ -23,6 +31,9 @@
 #define BLACK_PEN		 			0		// For CPC, which pen is black? (CPC_DIRTY split palette: 0)
 //#define AUTO_SPLIT 						// For CPC, but hud must be 32 raster on top and MODE 1
 //#define ALWAYS_SPLIT 						// Useful for DIRECT_TO_PLAY
+//#define CUSTOM_SCREENS 					// title_screen (), game_over (), game_ending () (and the screens) are yours: custom_screens.h
+//#define NO_TITLE_VERSION 				// Don't print "MK1 V3.2" over the title art
+#define CPC_SCREENS_SUFFIX 				// (CPC) screens are titlec_cpc.bin, marcoc_cpc.bin, endingc_cpc.bin (ZX + CPC games)
 //#define NO_PAL_MAP 						// For CPC, with AUTO_SPLIT, only one pal (my_inks)
 
 // TURN THIS OFF FOR RELEASE!!!!
@@ -70,6 +81,7 @@
 #define DEACTIVATE_OBJECTS					// Yun: stars are an extra life (custom_hotspots), no counter
 //#define ONLY_ONE_OBJECT					// If defined, only one object can be carried at a time.
 //#define OBJECT_COUNT				1		// Defines which FLAG will be used to store the object count.
+//#define DEACTIVATE_REFILLS				// If defined, no random refills.
 //#define DEACTIVATE_EVIL_TILE				// If defined, no killing tiles (behaviour 1) are detected.
 //#define PLAYER_BOUNCES					// If defined, collisions make player bounce
 #define PLAYER_FLICKERS 				 	// If defined, collisions make player flicker instead.
@@ -90,6 +102,7 @@
 //#define FANTY_MAX_V 				256 	// Flying enemies max speed.
 //#define FANTY_A 					12		// Flying enemies acceleration.
 //#define FANTIES_LIFE_GAUGE		10		// Amount of shots needed to kill flying enemies.
+//#define ENEMIES_MAY_DIE
 
 // Make your own!
 // --------------
@@ -116,6 +129,7 @@
 // ----------
 
 #define PLAYER_HAS_JUMP 					// If defined, player is able to jump.
+//#define PLAYER_JUMP_FIRE_ONLY				// Won't jump with UP, only FIRE
 #define JUMP_ON_UP_ONLY 					// Yun: jump on UP, FIRE blows bubbles
 //#define PLAYER_HAS_JETPAC 				// If defined, player can thrust a vertical jetpac
 //#define PLAYER_KILLS_ENEMIES		  	// If defined, stepping on enemies kills them
@@ -138,13 +152,19 @@
 #define ENABLE_CUSTOM_LEVELS 				// Yun: 4 levels per load (custom_level_setup / custom_level_won)
 //#define PLAYER_CUSTOM_HENG 				// Replace Horizontal axis for your own
 //#define PLAYER_CUSTOM_FRAME 				// Replace frame number selection for your own
+//#define PLAYER_CUSTOM_FRAME_PTR 			// player_custom_frame_ptr () sets player.next_frame (any frame, a flip buffer...)
+//#define PLAYER_CUSTOM_MOVE 				// Replace physics + collision (addons/ramiro.h)
 //#define PLAYER_CUSTOM_BG_HIT 				// Implement your own bounce.
+//#define PLAYER_MOVE_OVERRIDE 				// Call to player_move_override before move
+//#define ENABLE_CUSTOM_MAP_RENDERER 		// Implement your own map renderer / map data.
 #define ENABLE_CUSTOM_HOTSPOTS 				// Yun: stars give an extra life
 #ifdef YUN_CYCLIC_LEVEL
 	#define ENABLE_CUSTOM_FLICK 			// define flick_* in custom_flicks.h, return 0 to override flick (Yun: the cyclic level)
+//#define ENABLE_CUSTOM_CODE 				// Enables entering_screen () & before_vsync ()
 #endif
 
 #define CUSTOM_SPRITE_CELLS 				// Yun: fixed + per-level cells (custom_sprite_cells.h)
+//#define CPC_CUSTOM_KEYS 					// (CPC) def_keys / def_keys_joy in cpc_keys.h instead of cpc.h's
 //#define ENEMS_CELL_OFFSET 		8 		// If the above is defined, this is the 1st cell for the enemies.
 
 // ============================================================================
@@ -172,14 +192,28 @@
 //#define TEXT_X 					4		//
 //#define TEXT_Y					3		// To use TEXT from the script
 //#define TEXT_A 					71      // (Speccy only) text atribute.
+//#define CPC_TEXT_NEWLINE 				// (CPC) draw_text: '%' is a new line, as on the ZX (else it's char 37)
+//#define CPC_CORTINA 					// (CPC, MODE_0) cortina () slides the screen out to black, as on the ZX (else nothing)
+//#define MODE_0_NIBBLE 				// (CPC_DIRTY, MODE_0) 16 pens for tiles and sprites, masked sprites
+//#define TRANSPARENT_PEN 			0	// (MODE_0_NIBBLE) the sprites' transparent pen
+//#define CPC_SCREEN_80 				// (CPC_DIRTY) standard 80 x 200 screen (screens: mkts_om mode=scr)
+//#define CD_GEOMETRY 				// (CPC_DIRTY, MODE_0) sprite sizes per slot: cd_geom [] (lines, bytes) in your code
+//#define CD_CACHE_END 			0xB500	// (CPC_DIRTY, CD_GEOMETRY) end of the sprite caches (they start at B000)
 
 // Graphic FX, uncomment which applies...
 
 #define CHR_MAPPED_TILES 					// Tiles are any 4 of the 256 chars (tile_map: mkts_om tile maps)
+//#define TILE_ATTR_MASK 				// (ZX, CHR_MAPPED_TILES) tiles drawn with (attr & tile_attr_and) | tile_attr_or
+//#define VARIABLE_MAP_W 				// map width per level in map_w; MAP_W x MAP_H only sizes the arrays
+//#define DIGIT_BASE 				16		// (ZX, CPC_DIRTY) character of '0' for the HUD numbers
+//#define GAME_OVER_TEXT 			my_text	// char array (codes + 32, 0-ended) for game over; default "GAME OVER!"
 //#define USE_AUTO_SHADOWS				// Automatic shadows made of darker attributes
 //#define USE_AUTO_TILE_SHADOWS			// Automatic shadows using specially defined tiles 32-47.
 //#define UNPACKED_MAP					// Full, uncompressed maps. Shadows settings are ignored.
 //#define RLE_MAP 					53 	// Use RLE compression (values 44, 54, 62; see docs)
+//#define MAPPED_TILESETS 				// RLE_MAP: tile = tileset_mappings [tile] (pointer to 16 bytes you set)
+//#define CUSTOM_RENDERER 				// RLE_MAP, packed maps: custom_renderer () may change each tile before it is drawn
+//#define CUSTOM_CLEAR_TILE 			// custom_clear_tile () sets _t, _n: what an opened lock leaves (default tile 0)
 #define NO_MASKS		sp_OR_SPRITE 	// Sprites are rendered using OR instead of masks.
 //#define PLAYER_ALTERNATE_ANIMATION	// If defined, animation is 1,2,3,1,2,3... 
 #define NO_ALT_BG 						// No subs 0 for 19 at random
@@ -220,6 +254,9 @@
 	#define PLAYER_MAX_VY_SALTANDO	200
 	#define PLAYER_INCR_SALTO		64
 	#define PLAYER_JUMP_FRAMES		16
+//#define PLAYER_VSTRETCH_BG 		8		// The player's box goes this much higher against tiles (tall players)
+//#define PLAYER_VSTRETCH_FG 		8		// ... and against enemies
+//#define ENEMS_VSTRETCH_FG 		8		// The enemies' boxes go this much higher against the player
 	#define PLAYER_VY_FROM_ENEM		144
 #endif
 

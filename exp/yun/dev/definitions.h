@@ -47,9 +47,27 @@
 	#define PLAYER_JUMP_FRAMES 8		// jump: frames of thrust while UP is held
 #endif
 
-#ifdef CPC
+#if defined CPC && defined CPC_SCREEN_80
+	// The standard 80 x 200 screen leaves no 512 byte holes at the end of
+	// each 2K: the buffers go above the CPC_DIRTY ones (CD_FREE: B958 in
+	// MODE_1 and MODE_0_NIBBLE, B658 in MODE_0), below the stack (BFFA down).
+	#ifndef WYZ_SONG_BUFFER
+		#define WYZ_SONG_BUFFER 0x8800
+	#endif
+	#if defined MODE_1 || defined MODE_0_NIBBLE
+		#define BASE_ROOM_BUFFERS	0xB960		// 300
+	#else
+		#define BASE_ROOM_BUFFERS	0xB660
+	#endif
+	#define BASE_ARRAYS 		BASE_ROOM_BUFFERS + 300		// MAX_ENEMS * 19
+	#define BASE_WYZ 			BASE_ROOM_BUFFERS + 360		// 128
+	#define BASE_SPRITES 		BASE_ROOM_BUFFERS + 488		// SW_SPRITES_ALL * 18
+	#define BASE_CUSTOM 		BASE_ROOM_BUFFERS + 640		// the game's, up to the stack
+#elif defined CPC
 	#define BASE_TILEMAP 		0x0100
-	#define WYZ_SONG_BUFFER 	0x8B47		// 0x9000 - 1209, the biggest .mus (lala-ingame.mus); comp_cpc checks it
+	#ifndef WYZ_SONG_BUFFER
+		#define WYZ_SONG_BUFFER 	0x8800 	// Up to 0x9000: biggest song, unpacked
+	#endif
 	#define BASE_SUPERBUFF  	0x9000
 	#define BASE_ROOM_BUFFERS	0xC000 + 0x600
 	#define BASE_DIRTY_CELLS 	0xC800 + 0x600

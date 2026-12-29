@@ -3,21 +3,28 @@
 
 // Customise title / game over / ending here
 
+#ifdef CUSTOM_SCREENS
+	// Your own title_screen (), game_over (), game_ending () (and screens)
+	#include "custom_screens.h"
+#else
+
 extern unsigned char s_title [];
 extern unsigned char s_marco [];
 extern unsigned char s_ending [];
 
-#ifdef CPC_DIRTY
-	// CPC_DIRTY screens: zx0 of a mkts_om superbuffer (cd_unpack_screen)
+// CPC: zx0 of a mkts_om superbuffer, also with CPC_DIRTY (cd_unpack_screen).
+// CPC_SCREENS_SUFFIX: the CPC ones are titlec_cpc.bin, marcoc_cpc.bin and
+// endingc_cpc.bin, so a ZX + CPC game keeps both sets in dev/.
+#if defined CPC && defined CPC_SCREENS_SUFFIX
 	#asm
 		._s_title
-			BINARY "cpc/titlec.bin"
+			BINARY "titlec_cpc.bin"
 		._s_marco
 		#ifndef DIRECT_TO_PLAY
-			BINARY "cpc/marcoc.bin"
+			BINARY "marcoc_cpc.bin"
 		#endif
 		._s_ending
-			BINARY "cpc/endingc.bin"
+			BINARY "endingc_cpc.bin"
 	#endasm
 #else
 #asm
@@ -60,15 +67,16 @@ void title_screen (void) {
 			ld  hl, _s_title
 			call _unpack_screen
 	#endasm
-
-	level_cont = 0; 		// Nin Nin: a new game starts at its first level
+	#ifdef CPC
+		cpc_ShowTileMap (1);
+	#endif
 	
-	#ifndef CHR_MAPPED_TILES 	// the charset may have no font
-	draw_text (12, 12, 
-		#ifndef CPC 
-			4,
-		#endif
-	"MK1 V3.2");
+	#if !defined CHR_MAPPED_TILES && !defined NO_TITLE_VERSION 	// (CHR_MAPPED_TILES: maybe no font)
+		draw_text (12, 12, 
+			#ifndef CPC 
+				4,
+			#endif
+		"MK1 V3.2");
 	#endif
 
 	#ifdef CPC
@@ -77,6 +85,11 @@ void title_screen (void) {
 	#else 
 		#asm 
 				call SPUpdateNow
+		#endasm
+		#ifdef MODE_128K_DUAL
+			if (is128k) ay_play_music (MUSIC_TITLE); else
+		#endif
+		#asm
 				call musicstart
 		#endasm
 	#endif
@@ -112,6 +125,7 @@ void game_ending (void) {
 
 	#ifdef CPC
 		cpc_ShowTileMap (1);
+		cpc_UpdateNow (0);
 		AY_PLAY_MUSIC (0);
 	#else
 		#asm 
@@ -182,3 +196,4 @@ void game_over (void) {
 		AY_STOP_SOUND ();
 	#endif
 }
+#endif

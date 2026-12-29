@@ -5,7 +5,7 @@ rem Needs: MK1's z88dk (env\setenv.bat) and the MK1 tools in ..\utils. mapcnv,
 rem ene2h and sprcnv2 must be the versions with the `bin` option (src\utils).
 rem
 rem   comp.bat [1|2]              convert resources + compile + tape of that load (1)
-rem   comp.bat [1|2] justcompile  (justcompile: with the resources last converted)
+rem   comp.bat [1|2] justcompile  (justcompile: with the resources last converted for that load)
 rem   set YUNFLAGS=-DYUN_DEBUG_LEVEL=2 then comp.bat 1 justcompile   (start at the load's level 3)
 
 setlocal enabledelayedexpansion
@@ -40,18 +40,14 @@ call :level 0 4 6 15
 call :level 1 4 6 15
 call :level 2 4 6 15
 call :level 3 4 6 15
-goto :screens
-if defined BADLEVEL goto :oldsprcnv
-echo ERROR: sprcnv2.exe is an old version (no tall / from= / label=): rebuild it from utils\sprcnv2.bas
-exit /b 1
-
-:error
+goto :levelsdone
 :levels2
 call :level 4 12 2 15
 call :level 5 6 4 15
 call :level 6 6 4 15
 call :level 7 9 3 99
-:screens
+:levelsdone
+if defined BADLEVEL goto :error
 rem Screens (DIRECT_TO_PLAY: the title is the frame; each load has its ending)
 ..\utils\png2scr.exe ..\gfx\speccy\title.png title.scr > nul
 if exist titlec.bin del titlec.bin
@@ -61,8 +57,19 @@ if exist endingc.bin del endingc.bin
 ..\utils\zx0.exe ending.scr endingc.bin > nul
 del title.scr ending.scr
 ..\utils\png2scr.exe ..\gfx\speccy\loading.png loading.bin > nul
+if not exist load%YUN_LOAD% mkdir load%YUN_LOAD%
+copy /y tileset.bin load%YUN_LOAD% > nul
+copy /y tsx_tmaps.bin load%YUN_LOAD% > nul
+copy /y endingc.bin load%YUN_LOAD% > nul
 
 :compile
+rem This load's own resources (load1\ or load2\: the tile set, the tile maps of
+rem the hotspots and the ending), also with justcompile: the other load's
+rem conversion leaves its own here
+if not exist load%YUN_LOAD%\tileset.bin (echo ERROR: no load%YUN_LOAD%\: convert load %YUN_LOAD% once ^(without justcompile^) & exit /b 1)
+copy /y load%YUN_LOAD%\tileset.bin . > nul
+copy /y load%YUN_LOAD%\tsx_tmaps.bin . > nul
+copy /y load%YUN_LOAD%\endingc.bin . > nul
 echo Compiling
 zcc +zx -m -vn -unsigned -zorg=24200 -llib/splib2a -o %game%.bin churromain.c -DSPECCY -DYUN_LOAD=%YUN_LOAD% %YUNFLAGS% || goto :error
 ..\utils\printsize.exe %game%.bin
@@ -100,6 +107,10 @@ if exist lvl%1_spr.zx0 del lvl%1_spr.zx0
 ..\utils\zx0.exe lvl%1_spr.bin lvl%1_spr.zx0 > nul
 del lvl%1_map.bin lvl%1_ene.bin lvl%1_ene.h lvl%1_area.bin lvl%1_spr.bin
 goto :eof
+
+:oldsprcnv
+echo ERROR: sprcnv2.exe is an old version (no tall / from= / label=): rebuild it from utils\sprcnv2.bas
+exit /b 1
 
 :error
 echo ERROR

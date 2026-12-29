@@ -52,7 +52,7 @@ set M=platform=cpc cpcmode=0 pal=%G%\pal_cnvspr.png mode=sprites silent
 %T%\mkts_om.exe platform=cpc mode=pals in=%G%\pal_cnvspr.png prefix=spr_pal out=cpc\spr_pal silent > nul
 for %%s in (title marco ending) do (
 	%T%\mkts_om.exe platform=cpc cpcmode=0 pal=%G%\pal.png mode=superbuffer in=%G%\%%s.png out=cpc\%%s silent > nul
-	%T%\zx0.exe cpc\%%s.bin cpc\%%sc.bin > nul
+	%T%\zx0.exe cpc\%%s.bin %%sc_cpc.bin > nul
 	del cpc\%%s.bin
 )
 
@@ -70,7 +70,7 @@ echo Output: %game%.tap (must end below 59392, the flip table at E800)
 goto :end
 
 :compcpc
-zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcrslib_mt -o %game%c.bin churromain.c -DCPC -DMODE_0 -DCPC_DIRTY %PNFLAGS%
+zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcdirty -o %game%c.bin churromain.c -DCPC -DMODE_0 -DCPC_DIRTY %PNFLAGS%
 if %errorlevel% neq 0 goto :error
 %T%\printsize.exe %game%c.bin
 if exist %game%.sna del %game%.sna

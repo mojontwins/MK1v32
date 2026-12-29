@@ -256,7 +256,7 @@ void pn_frame (void) {
 	// Frame pn_f of actor pn_a (0-3: tall, 4-6: piece), facing left if pn_i:
 	// the address to draw in pn_fp. Facing right, the frame itself; facing
 	// left, the actor's buffer, flipped again if it held another frame
-	// (CPC: and its cache key reset, cd_key_sp [pn_a] = 0, to rebuild it).
+	// (CPC: and its cache key reset, CD_KEY_SP [pn_a] = 0 (cpcdirty.h), to rebuild it).
 	#asm
 			ld  a, (_pn_f)
 			ld  l, a
@@ -360,7 +360,7 @@ void pn_frame (void) {
 
 		.pn_fr_flipped
 		#ifdef CPC
-			ld  hl, _cd_key_sp
+			ld  hl, CD_KEY_SP
 			ld  a, (_pn_a)
 			add a, a
 			call pn_add_a

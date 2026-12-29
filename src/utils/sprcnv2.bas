@@ -26,8 +26,15 @@ End Function
 Sub Usage () 
 	Print "** USO **"
 	Print "   sprcnv2 archivo.png archivo.h n [nomask]"
+	Print "   sprcnv2 archivo.png archivo.bin n nomask bin"
+	Print "   ... tall: celdas de 16x24 en vez de 16x16 (filas de 24 pixels en el png)"
+	Print "   ... from=k: empieza en la celda k (par), las etiquetas siguen numeradas desde 1"
+	Print "   ... label=nombre: etiquetas nombre_N_a/b/c en vez de sprite_N_a/b/c"
 	Print
 	Print "Convierte un Spriteset de n sprites"
+	Print "Con `bin`, archivo.bin recibe los bloques tal cual (sin las 8 lineas iniciales),"
+	Print "para sets que se descomprimen en tiempo de ejecucion. Cada pareja de sprites ocupa"
+	Print "144 bytes: el sprite 2k empieza en 144k, el 2k+1 en 144k+1; columnas a +48, +96."
 End Sub
 
 Function ReadBinValue (x As Integer, y As Integer) As Integer
@@ -42,7 +49,22 @@ Function ReadBinValue (x As Integer, y As Integer) As Integer
 	Return ac
 End Function
 
+Dim Shared As String labelBase
+
+' Value of a key=value option ("" if not there)
+Function optVal (key As String) As String
+	Dim As Integer i
+	i = 1
+	Do
+		If Command (i) = "" Then Exit Do
+		If Left (Command (i), Len (key) + 1) = key & "=" Then Return Mid (Command (i), Len (key) + 2)
+		i = i + 1
+	Loop
+	Return ""
+End Function
+
 Function labelName (extra As Integer, i As Integer) As String
+	If labelBase <> "" Then Return labelBase
 	If i <= 16 Or extra = 0 Then Return "sprite"
 	Return "extra_sprite"
 End Function
@@ -52,7 +74,7 @@ End Function
 '
 
 Dim as String filename, o
-Dim as integer i, j, f, sprite, x, y, xx, yy, ac, nomask, extra, n, s
+Dim as integer i, j, f, sprite, x, y, xx, yy, ac, nomask, extra, n, s, h
 Dim as unsigned long p1, p2
 
 If Len (Command (1)) = 0 Or Len (Command (2)) = 0 Or len (Command (3)) = 0 Then 
@@ -62,6 +84,42 @@ End If
 
 If inCommand ("nomask") Then nomask = -1 else nomask = 0
 If inCommand ("extra") Then extra = -1 else extra = 0
+' tall: 16x24 cells (columns of 24 + 8 lines)
+If inCommand ("tall") Then h = 24 else h = 16
+labelBase = optVal ("label")
+Dim As Integer firstCell
+firstCell = Val (optVal ("from"))
+If firstCell And 1 Then Print "from must be even": End
+
+If inCommand ("bin") Then
+	If Not nomask Then Print "bin needs nomask": End
+	screenres 640, 480, 32, , -1
+	img = png_load (Command (1))
+	If img = 0 Then Print "Failed to load": End
+	Dim As uByte ub
+	Kill Command (2)
+	f = FreeFile
+	Open Command (2) For Binary As #f
+	n = Val (Command (3))
+	x = 0: y = 0
+	For sprite = 1 To n Step 2
+		' 3 columns: pixels x..x+7, x+8..x+15, empty; sprite and sprite+1 interleaved
+		For j = 0 To 2
+			For yy = 0 To h - 1
+				If j < 2 Then ub = ReadBinValue (x + 8 * j, y + yy) Else ub = 0
+				Put #f, , ub
+				If j < 2 Then ub = ReadBinValue (x + 16 + 8 * j, y + yy) Else ub = 0
+				Put #f, , ub
+			Next yy
+			ub = 0
+			For yy = 0 To 15: Put #f, , ub: Next yy
+		Next j
+		x = x + 32: If x >= 256 Then x = 0: y = y + h
+	Next sprite
+	Close f
+	Print "sprcnv2: " & n & " sprites (" & (n \ 2 * 6 * (h + 8)) & " bytes) to " & Command (2)
+	End
+End If
 
 ' Primero cargo el archivo de imagen
 screenres 640, 480, 32, , -1
@@ -90,7 +148,7 @@ print #f, "// Sprites.h"
 if nomask then print #f, "// No masks"
 print #f, " "
 
-for sprite = 1 to Val (Command (3))
+for sprite = firstCell + 1 to Val (Command (3))
 
 	print #f, "extern unsigned char " & labelName (extra, sprite) & "_" + Trim(Str(sprite)) + "_a []; "
 	print #f, "extern unsigned char " & labelName (extra, sprite) & "_" + Trim(Str(sprite)) + "_b []; "
@@ -101,8 +159,9 @@ print #f, " "
 
 print #f, "#asm"
 
-x = 0
-y = 0
+' from=k: the cells before k are skipped (16 cells per 256 px row)
+x = (firstCell * 16) Mod 256
+y = ((firstCell * 16) \ 256) * h
 
 if nomask then
 	for i = 0 to 7: print #f, "        defb 0, 0": next i: print #f, " "
@@ -117,7 +176,7 @@ else
 	s = 1
 end if
 
-For sprite = 1 To n Step s
+For sprite = firstCell + 1 To n Step s
 
 	' Primera columna 
 	
@@ -130,7 +189,7 @@ For sprite = 1 To n Step s
 	print #f, "    ._" & labelName (extra, sprite) & "_" + Trim (Str(Sprite)) + "_a"
 	
 	' Ahora tengo que calcular los dos valores de la primera columna
-	for yy = 0 to 15
+	for yy = 0 to h - 1
 		o = "        defb "
 		ac = ReadBinValue (x, y+yy)		
 		If nomask And yy = 0 Then
@@ -160,7 +219,7 @@ For sprite = 1 To n Step s
 	print #f, "    ._" & labelName (extra, sprite) & "_" + Trim (Str(Sprite)) + "_b"
 	
 	' Ahora tengo que calcular los dos valores de la primera columna
-	for yy = 0 to 15
+	for yy = 0 to h - 1
 		o = "        defb "
 		ac = ReadBinValue (x + 8, y+yy)		
 		If nomask And yy = 0 Then
@@ -188,7 +247,7 @@ For sprite = 1 To n Step s
 	
 	print #f, "; tercera columna"
 	print #f, "    ._" & labelName (extra, sprite) & "_" + Trim (Str(Sprite)) + "_c"
-	for yy = 0 to 23
+	for yy = 0 to h + 7
 		o = "        defb "
 		ac = 0
 		If nomask And yy = 0 Then
@@ -211,7 +270,7 @@ For sprite = 1 To n Step s
 	
 	x = x + 32
 	if x = 256 then
-		y = y + 16
+		y = y + h
 		x = 0
 	end if
 	

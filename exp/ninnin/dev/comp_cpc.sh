@@ -1,6 +1,6 @@
 #!/bin/sh
 # Nin Nin CPC - build script (Linux). comp_cpc.bat does the same.
-# MK1 with the CPC_DIRTY backend (no superbuffer), mode 1.
+# MK1 with the CPC_DIRTY backend (exp/lib/cpcdirty, -lcpcdirty), mode 1.
 #
 # Needs: the MK1 z88dk for Linux in PATH and the MK1 tools built for Linux
 # (FreeBASIC) in $MK1_TOOLS: mkts_om, rle44map_sp (with keepempty and
@@ -67,13 +67,13 @@ if [ "$1" != "justcompile" ]; then
 	# (DIRECT_TO_PLAY: the title has the frame; one ending for every load)
 	for s in title ending; do
 		$T/mkts_om $M mode=superbuffer in=$G/$s.png out=cpc/$s.bin silent > /dev/null
-		$ZX0 cpc/$s.bin cpc/${s}c.bin > /dev/null
+		$ZX0 cpc/$s.bin ${s}c.bin > /dev/null
 		rm cpc/$s.bin
 	done
 fi
 
 echo "Compiling"
-zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcrslib_mt -o ${game}.bin churromain.c -DCPC -DMODE_1 -DCPC_DIRTY -DNN_LOAD=$NN_LOAD $NNFLAGS
+zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcdirty -o ${game}.bin churromain.c -DCPC -DMODE_1 -DCPC_DIRTY -DNN_LOAD=$NN_LOAD $NNFLAGS
 $PY ../tools/mksna.py ${game}.bin 0x400 -pc 0x400 -o $game$NN_LOAD.sna > /dev/null
 size=$(wc -c < ${game}.bin)
 echo "Output: $game$NN_LOAD.sna ($size bytes, 0400-$(printf %04X $((1024 + size))), must end below 8800)"

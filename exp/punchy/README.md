@@ -55,7 +55,8 @@ una lectura de memoria).
 
 Usan las utilidades de MK1 (`mkts_om`, `mapcnv`, `ene2h`, `png2scr`): en Windows, copia `src/utils` del repositorio de MK1 v3.2 a `utils/` (no van en el zip). Los
 sprites de 16x32, 8x16 y 8x8 los saca `mkts_om mode=sprites metasize=...`, sin
-herramientas nuevas. `tools/pn_assets.py` es el generador de un solo uso que
+herramientas nuevas. En CPC enlaza con la librería `cpcdirty` (`exp/lib/updatelib.bat` la
+instala en el z88dk). `tools/pn_assets.py` es el generador de un solo uso que
 hizo el mapa, los enemigos y los PNG provisionales a partir del tester. No forma
 parte de la compilación.
 
@@ -77,9 +78,24 @@ Para probar empezando en otro sitio:
   enemigos no conservan su color del NES (rojo, verde, azul). El arte va a la
   mitad de ancho.
 
-## Cambios en MK1 (`mk1v32-bigsprites.patch`)
+## Motor
 
-Sobre el árbol actual (con los parches de Nin Nin). Todo va detrás de
+Punchy usa el motor exp (`exp/src`): sus archivos de motor son una copia exacta de los
+de `exp/src/dev`, sin bloques propios (`exp/check_engine.py punchy`). Todo lo de
+`mk1v32-bigsprites.patch` está ya en el motor (abajo), y el backend `CPC_DIRTY` es el de
+la librería (`exp/lib/cpcdirty`, `-lcpcdirty`), con `CD_GEOMETRY` y `cd_geom []` en
+`pn_gfx.h`. Al voltear un frame, `pn_frame` pone a 0 su clave de caché en `CD_KEY_SP`
+(`cpcdirty.h`) para que se rehaga. Las pantallas de CPC son `titlec_cpc.bin`,
+`marcoc_cpc.bin` y `endingc_cpc.bin` (`CPC_SCREENS_SUFFIX`), junto a las de ZX en `dev/`.
+
+En CPC la librería es más rápida que el backend de antes: en la partida de prueba hace
+70 ticks por cada 64 de antes en las pantallas cargadas, más cerca de los 16,7 Hz. Por
+eso la misma partida grabada acaba distinta (las teclas caen en otros momentos); el
+dibujo es el mismo.
+
+## Cambios en MK1 (de `mk1v32-bigsprites.patch`, ahora en el motor exp)
+
+Sobre el árbol de entonces (con los parches de Nin Nin). Todo va detrás de
 `#ifdef`, así que los juegos que no los definen compilan como antes (Nin Nin y
 Yun probados con el backend nuevo: salen iguales).
 
@@ -119,7 +135,7 @@ Tres cosas que hay que saber:
 
 | | ZX | CPC |
 |---|---|---|
-| Binario | 29019 bytes (24200-53219) | 20962 bytes (0400-55E2) |
+| Binario | 29016 bytes (24200-53216) | 20589 bytes (0400-546D) |
 | Binario con el código de Punchy en C | 32226 bytes | 23952 bytes |
 | Pantalla 0 (1 enemigo) | 16,7 fps | 16,7 fps |
 | Pantalla 1 (3 enemigos), quieta | 16,6 fps | 14,3 fps (13,5 en C) |

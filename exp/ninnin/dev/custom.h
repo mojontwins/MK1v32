@@ -768,7 +768,8 @@ unsigned char custom_level_won (void) {
 }
 
 void custom_game_start (void) {
-	// if (level_cont == 0) nn_coins = 0; else player.life = nn_saved_life;
+	// if (level_cont == 0) nn_coins = 0; else { player.life = nn_saved_life; level_cont = 0; }
+	// (the last one to read it: a new game after a game over starts at level 1)
 	// player.facing = nn_facing [nn_l] ? SIDEVIEW_FACING_RIGHT : SIDEVIEW_FACING_LEFT;
 	#asm
 			ld  a, (_level_cont)
@@ -779,6 +780,8 @@ void custom_game_start (void) {
 		.nn_gs_cont
 			ld  hl, (_nn_saved_life)
 			ld  (_player + 29), hl
+			xor a
+			ld  (_level_cont), a
 		.nn_gs_face
 			ld  a, (_nn_l)
 			ld  hl, _nn_facing

@@ -12,7 +12,21 @@ extern unsigned char s_title [];
 extern unsigned char s_marco [];
 extern unsigned char s_ending [];
 
-// CPC: zx0 of a mkts_om superbuffer, also with CPC_DIRTY (cd_unpack_screen)
+// CPC: zx0 of a mkts_om superbuffer, also with CPC_DIRTY (cd_unpack_screen).
+// CPC_SCREENS_SUFFIX: the CPC ones are titlec_cpc.bin, marcoc_cpc.bin and
+// endingc_cpc.bin, so a ZX + CPC game keeps both sets in dev/.
+#if defined CPC && defined CPC_SCREENS_SUFFIX
+	#asm
+		._s_title
+			BINARY "titlec_cpc.bin"
+		._s_marco
+		#ifndef DIRECT_TO_PLAY
+			BINARY "marcoc_cpc.bin"
+		#endif
+		._s_ending
+			BINARY "endingc_cpc.bin"
+	#endasm
+#else
 #asm
 	._s_title
 		BINARY "titlec.bin"
@@ -25,6 +39,7 @@ extern unsigned char s_ending [];
 	._s_ending
 		BINARY "endingc.bin"
 #endasm
+#endif
 
 void title_screen (void) {
 	#if defined CPC && defined AUTO_SPLIT

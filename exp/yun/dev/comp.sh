@@ -7,7 +7,7 @@
 # in ../tools (set ZX0 to use a native zx0 instead).
 #
 #   ./comp.sh [1|2]              convert resources + compile + tape of that load (1)
-#   ./comp.sh [1|2] justcompile  (justcompile: with the resources last converted)
+#   ./comp.sh [1|2] justcompile  (justcompile: with the resources last converted for that load)
 #   YUNFLAGS=-DYUN_DEBUG_LEVEL=2 ./comp.sh 1 justcompile   (start at the load's level 3)
 
 set -e
@@ -64,7 +64,15 @@ if [ "$1" != "justcompile" ]; then
 	$ZX0 ending.scr endingc.bin > /dev/null
 	rm title.scr ending.scr
 	$T/png2scr ../gfx/speccy/loading.png loading.bin > /dev/null
+	mkdir -p load$YUN_LOAD
+	cp tileset.bin tsx_tmaps.bin endingc.bin load$YUN_LOAD/
 fi
+
+# This load's own resources (load1/ or load2/: the tile set, the tile maps of
+# the hotspots and the ending), also with justcompile: the other load's
+# conversion leaves its own here
+if [ ! -d load$YUN_LOAD ]; then echo "ERROR: no load$YUN_LOAD/: convert load $YUN_LOAD once (without justcompile)"; exit 1; fi
+cp load$YUN_LOAD/tileset.bin load$YUN_LOAD/tsx_tmaps.bin load$YUN_LOAD/endingc.bin .
 
 echo "Compiling"
 zcc +zx -m -vn -unsigned -zorg=24200 -llib/splib2a -o $game.bin churromain.c -DSPECCY -DYUN_LOAD=$YUN_LOAD $YUNFLAGS

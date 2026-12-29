@@ -43,16 +43,19 @@ enemigos, los hotspots, los comportamientos y el tileset. Exporta (CTRL + E) a l
     comp_cpc.bat 1          (o 2: la carga; Linux: ./comp_cpc.sh 1)
     comp_cpc.bat 1 justcompile
 
-Sale `ninnin1.sna` (`ninnin2.sna`). `justcompile` usa los recursos de la
-última conversión completa, que es de la carga que fuese. Para empezar en otra fase de
+Sale `ninnin1.sna` (`ninnin2.sna`). `justcompile` usa los recursos ya convertidos: los
+de cada fase se llaman por su número en el juego (`cpc/lvl0_area.zx0` ... `lvl9_*`), así
+que las dos cargas no se pisan. Para empezar en otra fase de
 la carga: `set NNFLAGS=-DNN_DEBUG_LEVEL=2` (Linux: `NNFLAGS=-DNN_DEBUG_LEVEL=2
 ./comp_cpc.sh 1 justcompile`). `-DNN_BENCH` deja tres cocos y el puñetazo siempre en
 pantalla, para medir.
 
-Hace falta el MK1 con `mk1v32-all.patch` (o `mk1v32-ninnin.patch` encima de los
-parches de Yun) y dos herramientas recompiladas desde los `.bas` de `utils`:
-`utils\build_tools.bat` (o `build_tools.sh`) hace `rle44map_sp.exe` (opciones
-`keepempty` y `maxlocks`) y `ene2h.exe` (`bin`, `screens`). El resto son las de siempre.
+Usa el motor exp (`exp/src`) y la librería `cpcdirty` (`exp/lib/cpcdirty`, se instala
+con `exp/lib/updatelib.bat`; se enlaza con `-lcpcdirty`). Hacen falta dos herramientas
+recompiladas desde los `.bas` de `utils`:
+`utils\build_tools.bat` (o `build_tools.sh`, el mismo que `src/utils/build_tools.bat`) hace
+`rle44map_sp.exe` (opciones `keepempty` y `maxlocks`) y `ene2h.exe` (`bin`, `screens`), entre
+otras. Las fuentes son las de `src/utils`. El resto son las de siempre.
 
 ## Recursos
 
@@ -120,7 +123,19 @@ Todo está en `dev/custom.h` y los `nn_*.h` que incluye:
   sprites y borra la zona de juego (el logo del título o la fase anterior) antes del
   texto.
 
-## Cambios en MK1 (en el parche)
+## Motor
+
+Nin Nin usa el motor exp (`exp/src`): sus archivos de motor son una copia exacta de los
+de `exp/src/dev`, sin bloques propios (`exp/check_engine.py ninnin`), y el backend
+`CPC_DIRTY` es el de la librería. Las pantallas comprimidas (`titlec.bin`, `endingc.bin`)
+están en `dev/`, como en el resto de juegos. `level_cont` vuelve a 0 en
+`custom_game_start ()` (antes lo hacía una línea propia en `pantallas.h`), así que una
+partida nueva tras un game over empieza en la primera fase.
+
+Con el backend de la librería el juego pierde algún fotograma menos a 25 Hz que con el
+suyo: en la partida de prueba hace 3 ticks más en 3000 fotogramas.
+
+## Cambios en MK1 (ahora en el motor exp)
 
 - `CPC_DIRTY` en modo 1: sprites de 16x16 alineados a píxel, el color 0 transparente con
   una máscara AND que sale de una tabla, la caché por columnas de byte (no depende de la

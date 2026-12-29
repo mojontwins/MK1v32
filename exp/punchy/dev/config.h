@@ -4,9 +4,17 @@
 // config.h - Punchy (the MK1_NES tester 02_tester_punchy), ZX and CPC mode 0
 
 #define MIN_FAPS_PER_FRAME 			3		// 50 / N fps if possible (Punchy: 16.7 fps; 2 works too, see below)
+//#define MODE_128K_DUAL 					// ZX: on a 128K, WYZ music & AY effects from RAM1 (see speccy.h)
+//#define SFX_IDLE_PLAYER 					// ZX: non blocking beeper effects in the idle frame time (sfx_player.h)
+//#define SFX_MIN_SLICE 			1500 	// ZX: with SFX_IDLE_PLAYER, minimum sound per frame (~21 T-states units)
+//#define WYZ_FX_CHANNEL 			0 		// CPC: effects over channel A (drums on B), as the original
+//#define WYZ_SONG_BUFFER 			0x8DB0 	// CPC: biggest song unpacked (title, 579 bytes) ends at 0x9000
 #define BLACK_PEN		 			0		// For CPC, which pen is black? (CPC_DIRTY mode 0: 0)
 //#define AUTO_SPLIT 						// For CPC, but hud must be 32 raster on top and MODE 1
 //#define ALWAYS_SPLIT 						// Useful for DIRECT_TO_PLAY
+//#define CUSTOM_SCREENS 					// title_screen (), game_over (), game_ending () (and the screens) are yours: custom_screens.h
+//#define NO_TITLE_VERSION 				// Don't print "MK1 V3.2" over the title art
+#define CPC_SCREENS_SUFFIX 				// (CPC) screens are titlec_cpc.bin, marcoc_cpc.bin, endingc_cpc.bin (ZX + CPC games)
 //#define NO_PAL_MAP 						// For CPC, with AUTO_SPLIT, only one pal (my_inks)
 
 // TURN THIS OFF FOR RELEASE!!!!
@@ -63,6 +71,7 @@
 #define DEACTIVATE_OBJECTS					// If defined, objects are not present.
 //#define ONLY_ONE_OBJECT					// If defined, only one object can be carried at a time.
 //#define OBJECT_COUNT				1		// Defines which FLAG will be used to store the object count.
+//#define DEACTIVATE_REFILLS				// If defined, no random refills.
 //#define DEACTIVATE_EVIL_TILE				// If defined, no killing tiles (behaviour 1) are detected.
 //#define PLAYER_BOUNCES					// If defined, collisions make player bounce
 #define PLAYER_FLICKERS 				 	// If defined, collisions make player flicker instead.
@@ -83,6 +92,7 @@
 //#define FANTY_MAX_V 				256 	// Flying enemies max speed.
 //#define FANTY_A 					12		// Flying enemies acceleration.
 //#define FANTIES_LIFE_GAUGE		10		// Amount of shots needed to kill flying enemies.
+//#define ENEMIES_MAY_DIE
 
 // Make your own!
 // --------------
@@ -111,7 +121,9 @@
 // ----------
 
 //#define PLAYER_HAS_JUMP 					// If defined, player is able to jump. (Punchy: pn_player.h)
+//#define PLAYER_JUMP_FIRE_ONLY				// Won't jump with UP, only FIRE
 //#define JUMP_ON_UP_ONLY 					// Jump with UP only (as with PLAYER_CAN_FIRE), leaving FIRE for custom.h
+//#define PLAYER_JUMP_FRAMES 		8		// Frames of thrust while the jump key is held (default 8)
 //#define PLAYER_HAS_JETPAC 				// If defined, player can thrust a vertical jetpac
 //#define PLAYER_KILLS_ENEMIES		  		// If defined, stepping on enemies kills them
 //#define PLAYER_MIN_KILLABLE 		3		// Only kill enemies with id >= PLAYER_MIN_KILLABLE
@@ -128,7 +140,10 @@
 //#define PLAYER_CUSTOM_HENG 				// Replace Horizontal axis for your own
 //#define PLAYER_CUSTOM_FRAME 				// Replace frame number selection for your own
 #define PLAYER_CUSTOM_FRAME_PTR 			// player_custom_frame_ptr () sets player.next_frame
+//#define PLAYER_CUSTOM_MOVE 				// Replace physics + collision (addons/ramiro.h)
 #define PLAYER_CUSTOM_BG_HIT 				// Killing tiles: respawn on the last safe place
+//#define PLAYER_MOVE_OVERRIDE 				// Call to player_move_override before move
+//#define ENABLE_CUSTOM_MAP_RENDERER 		// Implement your own map renderer / map data.
 //#define ENABLE_CUSTOM_HOTSPOTS 			// Add your own hotspots!
 //#define ENABLE_CUSTOM_FLICK 				// define flick_* in custom_flicks.h, return 0 to override flick
 #define ENABLE_CUSTOM_SPRITES 				// Punchy: 3 pieces (8x16), 4 cocos (8x8)
@@ -138,6 +153,7 @@
 #define ENABLE_CUSTOM_SCREEN_ENTER 			// custom_screen_enter () after a screen is set up
 #define ENABLE_CUSTOM_PRE_MOVE 				// custom_pre_move () every frame: keys read, enemies done, player not moved yet
 #define ENABLE_CUSTOM_FLICK 				// custom_flick.h: the map is 4 x 1
+//#define ENABLE_CUSTOM_CODE 				// Enables entering_screen () & before_vsync ()
 
 // Big sprites (Punchy)
 #define BIG_SPRITES 						// 16x32 player and enemies, drawn 16 px over their 16x16 box
@@ -151,6 +167,7 @@
 //#define ENABLE_CUSTOM_LEVELS 			// custom_level_setup () before each game/level, custom_level_won () to go on
 
 #define CUSTOM_SPRITE_CELLS 				// Use your own sprite cell luts from custom_sprite_cells.h
+//#define CPC_CUSTOM_KEYS 					// (CPC) def_keys / def_keys_joy in cpc_keys.h instead of cpc.h's
 //#define ENEMS_CELL_OFFSET 		8 		// If the above is defined, this is the 1st cell for the enemies.
 
 // ============================================================================
@@ -178,6 +195,11 @@
 //#define TEXT_X 					4		//
 //#define TEXT_Y					3		// To use TEXT from the script
 //#define TEXT_A 					71      // (Speccy only) text atribute.
+//#define CPC_TEXT_NEWLINE 				// (CPC) draw_text: '%' is a new line, as on the ZX (else it's char 37)
+//#define CPC_CORTINA 					// (CPC, MODE_0) cortina () slides the screen out to black, as on the ZX (else nothing)
+//#define MODE_0_NIBBLE 				// (CPC_DIRTY, MODE_0) 16 pens for tiles and sprites, masked sprites
+//#define TRANSPARENT_PEN 			0	// (MODE_0_NIBBLE) the sprites' transparent pen
+//#define CPC_SCREEN_80 				// (CPC_DIRTY) standard 80 x 200 screen (screens: mkts_om mode=scr)
 
 // Graphic FX, uncomment which applies...
 
@@ -195,6 +217,7 @@
 //#define CUSTOM_RENDERER 				// RLE_MAP: custom_renderer () may change each tile before it is drawn
 //#define CUSTOM_CLEAR_TILE 			// custom_clear_tile () sets _t, _n: what an opened lock leaves (default tile 0)
 //#define NO_MASKS		sp_OR_SPRITE 	// Sprites are rendered using OR instead of masks.
+//#define PLAYER_TALL 					// (ZX, NO_MASKS) 16x24 player (speccy/player.h, sprcnv2 tall), 8 px above its box
 //#define PLAYER_ALTERNATE_ANIMATION	// If defined, animation is 1,2,3,1,2,3... 
 #define NO_ALT_BG 						// No subs 0 for 19 at random
 //#define HOTSPOTS_FIRST_TILE		32 	// Override default value of 16

@@ -39,6 +39,10 @@ Sub usage
 	Print "indexed (optional) - stores only existing enemies + an index."
 	Print
 	Print "marrullers (optional) - enems 11-14 are marrullers & will make x1=1, y1=1, x2=13, y2=8"
+	Print "bin=file.bin (optional) - also write malotes [] and hotspots [] as raw bytes,"
+	Print "    in the same order as the .h (for levels decompressed over the arrays)."
+	Print "screens=n (optional, with bin=) - pad both to n screens with empty entries, so"
+	Print "    levels of different sizes share one layout."
 End Sub
 
 Function inCommand (spec As String) As Integer
@@ -79,6 +83,8 @@ Dim As Integer enoffsIndex(999)
 Dim As Integer nonEmptyEnems
 Dim As Integer first
 Dim As Integer empty
+Dim As Integer fBin, binOut, padScreens, k2
+Dim As uByte ub
 
 Print "ene2h.bas v0.8.20250311-v4 ";
 
@@ -139,6 +145,15 @@ End If
 
 fOut = FreeFile
 Open Command (2) For Output As #fOut
+
+binOut = sclpGIsDef ("bin")
+If binOut Then
+	Kill sclpGetValue ("bin")
+	fBin = FreeFile
+	Open sclpGetValue ("bin") For Binary As #fBin
+End If
+padScreens = 0
+If sclpGIsDef ("screens") Then padScreens = Val (sclpGetValue ("screens"))
 
 ' Header
 If Not empty Then 
@@ -267,6 +282,19 @@ For i = 1 To mapPants
 			
 			Print #fOut, "" & (outT); 								' t
 			Print #fOut, "}";
+			If binOut Then
+				ub = outX: Put #fBin, , ub: ub = outY: Put #fBin, , ub
+				If compacted Then
+					ub = 16*(outX1/16) + (outY1/16): Put #fBin, , ub
+					ub = 16*(outX2/16) + (outY2/16): Put #fBin, , ub
+				Else
+					ub = outX1: Put #fBin, , ub: ub = outY1: Put #fBin, , ub
+					ub = outX2: Put #fBin, , ub: ub = outY2: Put #fBin, , ub
+				End If
+				ub = outMX And 255: Put #fBin, , ub
+				ub = outMY And 255: Put #fBin, , ub
+				ub = outT And 255: Put #fBin, , ub
+			End If
 
 			If i < mapPants Or j < nEnems Then Print #fOut, "," Else Print #fOut, ""
 
@@ -275,6 +303,12 @@ For i = 1 To mapPants
 	Next j
 	Print #fOut, ""
 Next i
+If binOut And padScreens > mapPants Then
+	ub = 0
+	For k2 = 1 To (padScreens - mapPants) * nEnems * (9 + 2 * compacted)
+		Put #fBin, , ub
+	Next k2
+End If
 If indexed Then
 	If nonEmptyEnems < mapPants * nEnems Then Print #fOut, "	{0xff}"
 End If
@@ -347,12 +381,22 @@ For i = 1 To mapPants
 	Print #fOut, "	{";
 	Print #fOut, xy; ", "; t; ", 0";
 	Print #fOut, "}";
+	If binOut Then
+		Put #fBin, , xy: Put #fBin, , t
+		ub = 0: Put #fBin, , ub
+	End If
 
 	If i < mapPants Then Print #fOut, ", " Else Print #fOut, ""
 Next i
 
 Print #fOut, "};"
 Print #fOut, ""
+If binOut And padScreens > mapPants Then
+	ub = 0
+	For k2 = 1 To (padScreens - mapPants) * 3
+		Put #fBin, , ub
+	Next k2
+End If
 
 For i = 0 To 255
 	If typeCounters (i) <> 0 Or i < 8 Then
@@ -363,6 +407,5 @@ Next i
 Print #fOut, ""
 
 Close
-
-
+If binOut Then Print " ~ wrote " & sclpGetValue ("bin");
 Print " ~ DONE"

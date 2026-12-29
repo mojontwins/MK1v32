@@ -1,10 +1,10 @@
 @echo off
 rem Nin Nin CPC - build script (Windows). comp_cpc.sh does the same.
-rem MK1 with the CPC_DIRTY backend (no superbuffer), mode 1.
+rem MK1 with the CPC_DIRTY backend (exp/lib/cpcdirty, -lcpcdirty), mode 1.
 rem
 rem Needs: MK1's z88dk (env\setenv.bat) and the MK1 tools in ..\utils.
 rem rle44map_sp must be the version with keepempty and maxlocks, ene2h the one
-rem with bin (src\utils of the patched MK1).
+rem with bin (src\utils: rebuild them with src\utils\build_tools.bat).
 rem
 rem   comp_cpc.bat [1|2]              convert resources + compile + snapshot of that load (1)
 rem   comp_cpc.bat [1|2] justcompile
@@ -61,14 +61,14 @@ rem Screens
 rem (DIRECT_TO_PLAY: the title has the frame; one ending for every load)
 for %%s in (title ending) do (
 	..\utils\mkts_om.exe %M% mode=superbuffer in=%G%\%%s.png out=cpc\%%s.bin silent > nul
-	if exist cpc\%%sc.bin del cpc\%%sc.bin
-	..\utils\zx0.exe cpc\%%s.bin cpc\%%sc.bin > nul
+	if exist %%sc.bin del %%sc.bin
+	..\utils\zx0.exe cpc\%%s.bin %%sc.bin > nul
 	del cpc\%%s.bin
 )
 
 :compile
 echo Compiling
-zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcrslib_mt -o %game%.bin churromain.c -DCPC -DMODE_1 -DCPC_DIRTY -DNN_LOAD=%NN_LOAD% %NNFLAGS% || goto :error
+zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcdirty -o %game%.bin churromain.c -DCPC -DMODE_1 -DCPC_DIRTY -DNN_LOAD=%NN_LOAD% %NNFLAGS% || goto :error
 ..\utils\printsize.exe %game%.bin
 if exist %game%%NN_LOAD%.sna del %game%%NN_LOAD%.sna
 ..\utils\cpctbin2sna.exe %game%.bin 0x400 -pc 0x400 -o %game%%NN_LOAD%.sna > nul
@@ -80,6 +80,8 @@ rem %1 level, %2 %3 map size, %4 lock tile
 ..\utils\rle44map_sp.exe in=..\map\level%1.map out=cpc\lvl%1 size=%2,%3 tlock=%4 mk1locks keepempty maxlocks=%LOCKS% > nul
 for %%f in (cpc\lvl%1.map.bin) do if %%~zf GTR %MAPMAX% (echo ERROR: level %1 map is %%~zf bytes, NN_MAP_MAX is %MAPMAX% & exit /b 1)
 ..\utils\ene2h.exe ..\enems\level%1.ene cpc\lvl%1_ene.h bin=cpc\lvl%1_ene.bin screens=%SCREENS% > nul
+rem (ene2h.exe and rle44map_sp.exe must be built from their .bas: utils\build_tools.bat)
+if not exist cpc\lvl%1_ene.bin (echo ERROR: no cpc\lvl%1_ene.bin: rebuild ene2h.exe and rle44map_sp.exe with utils\build_tools.bat & exit /b 1)
 copy /b cpc\lvl%1.locks.bin + cpc\lvl%1_ene.bin + cpc\lvl%1.map.bin cpc\area.bin > nul
 if exist cpc\lvl%1_area.zx0 del cpc\lvl%1_area.zx0
 ..\utils\zx0.exe cpc\area.bin cpc\lvl%1_area.zx0 > nul

@@ -183,6 +183,7 @@
 //#define NO_MASKS		sp_OR_SPRITE 	// Sprites are rendered using OR instead of masks.
 //#define PLAYER_TALL 					// (ZX, NO_MASKS) 16x24 player (speccy/player.h, sprcnv2 tall), 8 px above its box
 //#define BIG_SPRITES 					// 16x32 player and enemies, 16 px above their 16x16 box (CPC: with CD_GEOMETRY)
+//#define BIG_SPR_FRAME0 		spr_tall 	// (ZX, BIG_SPRITES) the frame the big sprites are created with
 //#define PLAYER_SPR_DX 			_my_dx	// (ZX) a byte of yours: x of the player's sprite relative to gpx
 //#define PLAYER_ALTERNATE_ANIMATION	// If defined, animation is 1,2,3,1,2,3... 
 #define NO_ALT_BG 						// No subs 0 for 19 at random
@@ -191,6 +192,7 @@
 //#define ENABLE_ANIMATED_TILES 	46  // Must be EVEN
 //#define TILANIM_PERIOD 			16  // Must be power of two
 #define NO_TITLE_VERSION 				// (pantallas.h) don't print "MK1 V3.2" over the title art
+//#define CPC_SCREENS_SUFFIX 				// (CPC) screens are titlec_cpc.bin, marcoc_cpc.bin, endingc_cpc.bin (ZX + CPC games)
 //#define NO_PAL_MAP 						// For CPC, with AUTO_SPLIT, only one pal (my_inks)
 
 // ============================================================================

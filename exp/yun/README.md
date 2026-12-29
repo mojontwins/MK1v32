@@ -159,12 +159,12 @@ prueba, se vaciaron los datos de las fases que no se probaban.
 
 | | Antes (C) | Ahora | Final | Límite | Libre |
 |---|---|---|---|---|---|
-| ZX carga 1 | 36404 | 32670 | 56870 | 59331 (`SPR_VAR_BASE`) | 2461 |
-| ZX carga 2 | 37357 | 33462 | 57662 | 59331 | 1669 |
-| CPC carga 1 | 32574 | 29744 | 0x7830 | 0x8B47 (`WYZ_SONG_BUFFER`) | 4887 |
-| CPC carga 2 | 33587 | 30698 | 0x7BEA | 0x8B47 | 3933 |
+| ZX carga 1 | 36404 | 32630 | 56830 | 59331 (`SPR_VAR_BASE`) | 2501 |
+| ZX carga 2 | 37357 | 32860 | 57060 | 59331 | 2271 |
+| CPC carga 1 | 32574 | 28550 | 0x7386 | 0x8B47 (`WYZ_SONG_BUFFER`) | 6081 |
+| CPC carga 2 | 33587 | 29504 | 0x7740 | 0x8B47 | 5127 |
 
-"Antes" ya es con las dos cargas y `DIRECT_TO_PLAY`: en C, ninguna de las dos cargas
+"Ahora" es con el motor exp y la librería `cpcdirty`. "Antes" ya es con las dos cargas y `DIRECT_TO_PLAY`: en C, ninguna de las dos cargas
 de ZX cabía.
 
 ## Compilar
@@ -178,6 +178,13 @@ dev\comp_cpc.bat 2        (CPC, carga 2: yun2.sna)
 Los `.sh` hacen lo mismo en Linux. Con `YUNFLAGS=-DYUN_DEBUG_LEVEL=n` se empieza en la
 fase n (0-3) de la carga.
 
+- Lo que depende de la carga (en ZX `tileset.bin`, `tsx_tmaps.bin` y `endingc.bin`; en CPC
+  `cpc/patterns.zx0`, `cpc/tsx_tmaps.bin`, `cpc/pal.h` y `endingc_cpc.bin`) se guarda al
+  convertir en `load1/` o `load2/` (`cpc/load1/`, `cpc/load2/`), y antes de compilar,
+  también con `justcompile`, se copia el de la carga que toca. Las fases ya iban por su
+  número en el juego (`lvl0` ... `lvl7`). Así una carga no se lleva los recursos de la
+  otra.
+
 - Arriba de cada script, en el bloque de cada carga: sus fases (número, ancho y alto del
   mapa, tile de cerrojo), `SCREENS` y `LOCKS`. Tienen que coincidir con `MAP_W`, `MAP_H`
   y `MAX_LOCKS` de `yun_level.h`.
@@ -186,6 +193,20 @@ fase n (0-3) de la carga.
 
 `tools/nes2load.py` y `nes2load.txt` son de cuando se sacaron las fases 7-8 de NES (allí
 eran 0 y 1); no forman parte de la compilación.
+
+## Motor
+
+Yun usa el motor exp (`exp/src`): sus archivos de motor son una copia exacta de los de
+`exp/src/dev`, sin bloques propios (`exp/check_engine.py yun`). El jugador de 16x24 de
+ZX es `PLAYER_TALL` y el backend `CPC_DIRTY` es el de la librería (`exp/lib/cpcdirty`,
+`-lcpcdirty`, modo 0 con paleta partida). Lo propio que estaba en el motor va ahora en
+`config.h`: `WYZ_SONG_BUFFER` (0x8B47) y `CPC_SCREENS_SUFFIX` (las pantallas de CPC son
+`titlec_cpc.bin` y `endingc_cpc.bin`, junto a las de ZX en `dev/`). En ZX sigue enlazando
+con su `dev/lib/splib2a.lib`.
+
+En CPC, al cambiar de pantalla el juego va a veces un fotograma por delante del de antes
+(la librería pinta la pantalla algo más deprisa); la lógica y el número de ticks no
+cambian.
 
 ## Probado (zxheadless, cpcheadless)
 

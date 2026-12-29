@@ -12,7 +12,7 @@ Sub usage
 	Print ""
 	Print "rle44map_sp.exe in=map.map out=map.bin size=W,H [tlock=T] [mk1locks]"
 	Print "               [scrsize=w,h] [fixmappy] [nodecos] [t0=N] [verbose]"
-	Print "               [mk1h=mapa.h]"
+	Print "               [mk1h=mapa.h] [keepempty] [maxlocks=n]"
 	Print "               in is the input filename."
 	Print "               out is the output filename."
 	Print "               size is the size, in screens."
@@ -23,6 +23,8 @@ Sub usage
 	Print "               t0 defines # of 1st tile, default = 0"
 	Print "               mk1locks makes locks 4 bytes np x y st"
 	Print "               mk1h will generate a MTE MK1 compatible mapa.h file"
+	Print "               keepempty encodes all-0 screens too (else they get index 0)"
+	Print "               maxlocks (with mk1locks) pads locks.bin to n locks (np = 255)"
 End Sub
 
 Sub mbWrite (v As uByte)
@@ -55,7 +57,7 @@ Dim As Integer fIn, fOut, xP, yP, x, y, i, j, tLock, locksI, n, cMapI, ctr, tota
 Dim As uByte BigMap (127, 255)
 Dim As uByte cMap (127, 255), scrSizes (127)
 Dim As String*512 cMapAmalgam (127)
-Dim As uByte locks (63)
+Dim As uByte locks (1023)		' Was (63): more than 16 locks (mk1locks) or 32 overflowed it and corrupted the lock table
 Dim As uByte d, dp
 Dim As uByte scrMaps (127)
 Dim As String fileName
@@ -197,8 +199,10 @@ For nPant = 0 To maxPants - 1
 
 	realPant = nPant
 
-	' Detect empty screen
-	If screensum = 0 Then 
+	' Detect empty screen. They used to get no data and index 0, which the
+	' MK1 decoder (RLE_MAP) reads as the index itself; with keepempty they
+	' are encoded like any other screen (and the repeated ones shared).
+	If screensum = 0 And sclpGetValue ("keepempty") = "" Then 
 		realPant = 255: cMapI = 0
 	Else
 		' Search for repeated screens
@@ -317,8 +321,17 @@ If sclpGetValue ("nodecos") = "" And decosAre Then
 	Close #fOut
 End If
 
-' Write locks
+' Write locks. maxlocks=n (with mk1locks): always write n of them, the
+' unused ones np = 255, so levels of different maps share one layout.
 lockssize = 0
+If sclpGetValue ("maxlocks") <> "" And mk1locks Then
+	If locksI > 4 * Val (sclpGetValue ("maxlocks")) Then Print "ERROR: more than maxlocks locks": End 1
+	While locksI < 4 * Val (sclpGetValue ("maxlocks"))
+		locks (locksI) = 255: locks (locksI + 1) = 0: locks (locksI + 2) = 0: locks (locksI + 3) = 0
+		locksI = locksI + 4
+	Wend
+	Kill makeFileName (fileName, "locks.bin")
+End If
 If locksI Then
 	fOut = FreeFile
 	Open makeFileName (fileName, "locks.bin") For Binary As #fOut

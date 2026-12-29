@@ -49,6 +49,8 @@ mk1v32/
             msc4-scripting.md (la misma spec en inglés)
   env/      z88dk10-orig.zip, Mappy, WYZ Tracker, paleta CPC, XVI32,
             update-msc4 (.bat / .sh)
+  exp/      el motor exp (exp/src), su librería cpcdirty (exp/lib) y los juegos
+            portados con él (ver sección 11)
   games/    juegos de ejemplo completos
   lib/      splib2 (ZX) y cpcrslib-mt (CPC) + updatelib.bat
   src/      el esqueleto: punto de partida de todo juego nuevo
@@ -573,7 +575,9 @@ lo indica en la parte superior de la ventana: `2b` vs `3b`; se conmuta con `L`).
 ## 9. Reglas de trabajo en este repo
 
 - **Al tocar el motor (`src/dev/*.h`)**, cambia el esqueleto; luego propaga a los
-  juegos de `games/` que lo necesiten. El esqueleto es la referencia canónica.
+  juegos de `games/` que lo necesiten. El esqueleto es la referencia canónica. Si el
+  cambio vale también para el exp, llévalo a `exp/src` y de ahí a los juegos de
+  `exp/` (sección 11).
 - **No regeneres a mano** `mapa.h`, `enems.h`, `tileset.bin`, `speccy/sprites.h`,
   `cpc/spriteset_mappings.h`, `cpc/pal*.h`, `text.bin`, `script.spt.bin`: son
   artefactos de herramientas. Edita la fuente (`.map`, `.ene`, `.png`, `.spt`) y
@@ -599,6 +603,8 @@ lo indica en la parte superior de la ventana: `2b` vs `3b`; se conmuta con `L`).
   implementación real; el capítulo 16 lista los bugs ya corregidos y los que
   siguen.
 - `docs/msc4-scripting.md` — la misma spec en inglés.
+- `exp/src/README.md` — lo que añade el motor exp: opciones, hooks, `CPC_DIRTY`,
+  herramientas y cómo portar un juego. `exp/lib/cpcdirty/README.md` — la librería.
 - `src/diary.md` — ideas en curso (disparo en 4 direcciones, escaleras). **No está
   implementado**; no lo des por hecho.
 - `LANGSPECS.md`, en el repositorio de msc4 — notas de diseño **abandonadas**. No es
@@ -627,3 +633,39 @@ lo indica en la parte superior de la ventana: `2b` vs `3b`; se conmuta con `L`).
 11. **`ENEMS_CELL_OFFSET`** vive en `speccy.h`/`cpc.h`, no en `config.h`.
 12. **Los directorios `utils/` de cada juego** son copias: actualiza el del repo y
     propaga, o al revés, pero mantén la coherencia.
+
+---
+
+## 11. Los dos motores: vanilla (`src/`) y exp (`exp/src/`)
+
+- **`src/`** es el vanilla. **`exp/src/`** es el vanilla con una capa de añadidos para
+  portar juegos de otros sistemas (hooks, varios niveles por carga, sprites propios y
+  grandes, tiles de cualquier carácter, CPC sin superbuffer con `CPC_DIRTY`). Todo va
+  detrás de opciones de `config.h` apagadas por defecto: con todas apagadas, un juego
+  compilado con `exp/src` sale **byte a byte igual** que con `src/`. Mantenlo así.
+- `exp/src/README.md` documenta el exp; el manual (`docs/manual_32.md`) es sólo del
+  vanilla.
+- **`engine_files.txt`** (en `src/` y en `exp/src/`) lista los archivos de `dev/` que son
+  motor. Todo lo demás de `dev/` es del juego.
+- Cada juego de `exp/` (Uwol, Nanako, Camp Escape, Ramiro 1 y 2, Sir Ababol 2, Yun, Nin
+  Nin, Punchy; Julifrustris queda fuera por ahora) lleva una **copia exacta** de los
+  archivos de motor de `exp/src/dev`. La única diferencia admitida es un bloque marcado
+  **con principio y fin**:
+  ```c
+  	// UWOL ONLY: why
+  	...
+  	// UWOL ONLY END
+  ```
+  (o la marca al final de una sola línea), anotado en el README del juego.
+- **`exp/check_engine.py [JUEGO...]`** comprueba que no haya ninguna otra diferencia.
+  Pásalo después de tocar `exp/src` o el motor de un juego.
+- **Lo propio de un juego no entra en el motor**: va en sus `custom`, en sus archivos o,
+  como último recurso, en un bloque marcado. Si sirve a más de un juego, pasa a ser una
+  opción o un hook del exp, apagado por defecto, con su línea comentada en el
+  `config.h` de `exp/src` y en el de cada juego.
+- La librería del CPC sin superbuffer está en `exp/lib/cpcdirty` (`exp/lib/updatelib.bat`
+  la instala); los juegos `CPC_DIRTY` enlazan con `-lcpcdirty`.
+- Las herramientas de `src/utils`, `exp/src/utils` y los `utils/` de los juegos de `exp/`
+  son las mismas. Las que tienen opciones para el exp (`mapcnv`, `ene2h`, `rle*map_sp`,
+  `sprcnv2`, `ts2bin`, más `cpctape` y `cpcdsk`) se recompilan con
+  `src/utils/build_tools.bat` y se copian con `exp/upd_utils.bat`.

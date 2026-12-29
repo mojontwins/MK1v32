@@ -23,7 +23,7 @@
 	#include "speccy/tileset.h"
 	#include "speccy/sprites.h"
 	#ifdef PLAYER_TALL
-		#include "speccy/player.h"
+		#include "speccy/player.h" 	// 16x24 player (sprcnv2 tall)
 	#endif
 	#include "speccy/extrasprites.h"
 #endif
@@ -56,4 +56,7 @@
 #include "mainloop.h" 	// Main is here!
 #ifndef CPC
 	#include "music.h"
+	#ifdef SFX_IDLE_PLAYER
+		#include "speccy/sfx_player.h" 	// Last: out of contended memory
+	#endif
 #endif

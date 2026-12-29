@@ -57,7 +57,7 @@ if [ "$2" != "justcompile" ]; then
 		$T/mkts_om platform=cpc mode=pals in=$G/pal_cnvspr.png prefix=spr_pal out=cpc/spr_pal silent > /dev/null
 		for s in title marco ending; do
 			$T/mkts_om platform=cpc cpcmode=0 pal=$G/pal.png mode=superbuffer in=$G/$s.png out=cpc/$s silent > /dev/null
-			$ZX0 cpc/$s.bin cpc/${s}c.bin > /dev/null
+			$ZX0 cpc/$s.bin ${s}c_cpc.bin > /dev/null
 			rm cpc/$s.bin
 		done
 	fi
@@ -71,7 +71,7 @@ if [ "$PF" = zx ]; then
 	echo "Output: $game.tap ($(wc -c < $game.bin) bytes, ends at $end; must end below 59392)"
 	if [ "$end" -gt 59392 ]; then echo "ERROR: the binary runs into the flip table (E800)"; exit 1; fi
 else
-	zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcrslib_mt -o ${game}c.bin churromain.c -DCPC -DMODE_0 -DCPC_DIRTY $PNFLAGS
+	zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcdirty -o ${game}c.bin churromain.c -DCPC -DMODE_0 -DCPC_DIRTY $PNFLAGS
 	$PY ../tools/mksna.py ${game}c.bin 0x400 -pc 0x400 -o $game.sna > /dev/null
 	size=$(wc -c < ${game}c.bin)
 	echo "Output: $game.sna ($size bytes, 0400-$(printf %04X $((1024 + size))), must end below 8800)"

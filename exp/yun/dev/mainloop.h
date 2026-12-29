@@ -7,7 +7,50 @@ void main (void) {
 	#ifndef CPC
 		#asm 
 			ld  sp, STACK_ADDR
+
+			#ifdef MODE_128K_DUAL
+				// 128K? Paging the ROM changes what's at 0001.
+					xor a
+					ld  (_is128k), a
+					ld  (_ay_player_on), a
+
+					ld  bc, 0x7ffd
+					out (c), a
+					ld  a, (0x0001)
+					ld  h, a
+					ld  a, 0x10
+					out (c), a
+					ld  a, (0x0001)
+					cp  h
+					jr  z, ml_48k
+
+				// 128K: the stack goes under the program, as RAM1 is paged in
+				// at C000. The player was loaded there by the loader.
+					ld  sp, 24200
+					ld  a, 1
+					ld  (_is128k), a
+
+					di
+					ld  b, 1
+					call SetRAMBank
+					call RAM1_INIT
+					ld  b, 0
+					call SetRAMBank
+
+					ld  a, 1
+					ld  (_ay_player_on), a
+
+				.ml_48k
+			#endif
 		#endasm 
+	#endif
+	#if defined CPC && defined CPC_SCREEN_80
+		// crt0 leaves the stack at FFFF: in the standard screen that is only
+		// the 48 bytes left at the end of the last 2K, and screens are
+		// unpacked over them. Below C000 instead (above BASE_CUSTOM).
+		#asm
+				ld  sp, 0xC000
+		#endasm
 	#endif
 
 	system_init ();
@@ -111,6 +154,10 @@ void main (void) {
 			AY_PLAY_MUSIC (1);
 		#endif
 
+		#ifdef ENABLE_CUSTOM_CODE
+			entering_game ();
+		#endif
+
 		while (playing) {
 			// Change room ?
 			#asm
@@ -130,6 +177,10 @@ void main (void) {
 
 				#if defined AUTO_SPLIT && !defined ALWAYS_SPLIT
 						ld  (_do_split), a
+				#endif
+
+				#ifdef ENABLE_CUSTOM_CODE
+						call _entering_screen
 				#endif
 
 				.ml_ud_skip
@@ -211,8 +262,13 @@ void main (void) {
 			#endif
 			
 			mueve_bicharracos ();
-			move ();
-				
+
+			#ifdef PLAYER_MOVE_OVERRIDE
+				if (player_move_override () == 0) move ();
+			#else
+				move ();
+			#endif
+							
 			#ifdef PLAYER_CAN_FIRE
 				mueve_bullets ();
 			#endif
@@ -333,7 +389,9 @@ void main (void) {
 			
 			// Render to screen
 
-			before_vsync ();
+			#ifdef ENABLE_CUSTOM_CODE
+				before_vsync ();
+			#endif
 
 			#ifdef CPC
 				
@@ -341,12 +399,17 @@ void main (void) {
 
 			#else
 				#asm
-					.ml_min_faps_loop
-						ld  a, (_isrc)
-						cp  MIN_FAPS_PER_FRAME
-						jr  nc, ml_min_faps_loop_end
-						halt
-						jr  ml_min_faps_loop
+					#ifdef SFX_IDLE_PLAYER
+							// Sound effects in the idle time until the frame is over
+							call _sfx_idle_wait
+					#else
+						.ml_min_faps_loop
+							ld  a, (_isrc)
+							cp  MIN_FAPS_PER_FRAME
+							jr  nc, ml_min_faps_loop_end
+							halt
+							jr  ml_min_faps_loop
+					#endif
 
 					.ml_min_faps_loop_end
 						xor a

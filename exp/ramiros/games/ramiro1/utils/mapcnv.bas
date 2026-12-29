@@ -30,6 +30,13 @@ sub usage ()
 	Print	
 	Print "If `fixmappy` is on, tile t is read as `t - 1`, then ..."
 	Print "If `packed` is on and a tile t > 15 is found, `t mod 16` is read instead."
+	Print
+	Print "   MapCnv mapa.map mapa.bin map_w map_h scr_w scr_h t_lock [packed] [fixmappy] bin [maxlocks=n] [screens=n]"
+	Print
+	Print "With `bin`, mapa.bin gets the raw map (packed or not, as in mapa.h) followed by"
+	Print "the locks, 4 bytes each (np, x, y, 0), padded to `maxlocks` entries with np = 255."
+	Print "Good for levels that are decompressed over the engine's arrays. `screens=n` pads"
+	Print "the map to n rooms (all tile 0), so levels of different sizes share one layout."
 	
 end sub
 
@@ -45,8 +52,16 @@ Type MyBolt
 End Type
 
 Dim As MyBolt Bolts (100)
+Dim As Integer binOut, maxLocks, padScreens
+Dim As uByte ub
 
 fixmappy = inCommand ("fixmappy")
+binOut = inCommand ("bin")
+maxLocks = -1
+For i = 1 To 16
+	If Left (lcase (Command (i)), 9) = "maxlocks=" Then maxLocks = Val (Mid (Command (i), 10))
+	If Left (lcase (Command (i)), 8) = "screens=" Then padScreens = Val (Mid (Command (i), 9))
+Next i
 
 Print "Mapcnv v2.1 20210527a (fix) (2 sets native)"
 If fixmappy Then Print "Correcting mappy offset (-1 to all bytes read)"
@@ -86,6 +101,57 @@ For y = 0 To (map_h * scr_h - 1)
 Next y
 
 close f
+
+' Binary output: raw map + locks
+If binOut Then
+	Kill Command (2)
+	Open Command (2) For Binary As #f
+	i = 0
+	For yy = 0 To map_h - 1
+		For xx = 0 To map_w - 1
+			ct = 0
+			For y = 0 To scr_h - 1
+				For x = 0 To scr_w - 1
+					d = BigOrigMap (yy * scr_h + y, xx * scr_w + x)
+					If d = bolt Then
+						Bolts (i).x = x: Bolts (i).y = y: Bolts (i).np = yy * map_w + xx
+						i = i + 1
+					End If
+					If packed = 0 Then
+						ub = d: Put #f, , ub
+					ElseIf ct = 0 Then
+						ac = d * 16
+					Else
+						ub = ac + d: Put #f, , ub
+					End If
+					If packed Then ct = 1 - ct
+				Next x
+			Next y
+		Next xx
+	Next yy
+	If padScreens > map_w * map_h Then
+		ub = 0
+		For j = 1 To (padScreens - map_w * map_h) * scr_w * scr_h / (1 + packed)
+			Put #f, , ub
+		Next j
+	End If
+	If maxLocks < 0 Then maxLocks = i
+	If i > maxLocks Then Print "ERROR: " & i & " locks found, maxlocks is " & maxLocks: Close f: End
+	For j = 0 To maxLocks - 1
+		If j < i Then
+			ub = Bolts (j).np: Put #f, , ub
+			ub = Bolts (j).x: Put #f, , ub
+			ub = Bolts (j).y: Put #f, , ub
+		Else
+			ub = 255: Put #f, , ub
+			ub = 0: Put #f, , ub: Put #f, , ub
+		End If
+		ub = 0: Put #f, , ub
+	Next j
+	Close f
+	Print "Wrote " & Command (2) & ": " & (map_h*map_w) & " rooms + " & maxLocks & " locks (" & i & " used)."
+	End
+End If
 
 ' withstruimos el nuevo mapa mientras rellenamos el array de cerrojos
 
