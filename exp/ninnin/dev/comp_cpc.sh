@@ -19,9 +19,10 @@ case "$1" in 1|2) NN_LOAD=$1; shift ;; esac
 # 99 = no locks), screens of the level area and the map limit (nn_load.h)
 SCREENS=24
 LOCKS=4
+MAPMAX=1024
 case $NN_LOAD in
-	1) LEVELS="0 1 2 3 4"; MAPMAX=680 ;;
-	2) LEVELS="5 6 7 8 9"; MAPMAX=830 ;;
+	1) LEVELS="0 1 2 3 4" ;;
+	2) LEVELS="5 6 7 8 9" ;;
 esac
 T=${MK1_TOOLS:-../utils}
 PY=${PYTHON:-python3}
@@ -47,21 +48,20 @@ if [ "$1" != "justcompile" ]; then
 		$T/mkts_om platform=cpc mode=pals in=$G/pal$n.png prefix=lvl${n}_pal out=cpc/lvl${n}_pal.h silent > /dev/null
 	done
 	# Levels: cpc/lvlN_area.zx0 (locks, enemies + hotspots, map), cpc/lvlN_spr.zx0,
-	# N = 0.. in this load
-	rm -f cpc/lvl?_area.zx0 cpc/lvl?_spr.zx0
-	i=0
+	# N = the level's number in the game (0-9), as the palettes: the two loads
+	# don't overwrite each other's (nn_blobs.h picks this load's)
 	for n in $LEVELS; do
+		rm -f cpc/lvl${n}_area.zx0 cpc/lvl${n}_spr.zx0
 		set -- $(grep "^$n " ../map/levels.txt)
 		$T/rle44map_sp in=../map/level$n.map out=cpc/lvl$n size=$2,$3 tlock=$4 mk1locks keepempty maxlocks=$LOCKS > /dev/null
 		size=$(wc -c < cpc/lvl$n.map.bin)
 		if [ $size -gt $MAPMAX ]; then echo "ERROR: level $n map is $size bytes, NN_MAP_MAX is $MAPMAX"; exit 1; fi
 		$T/ene2h ../enems/level$n.ene cpc/lvl${n}_ene.h bin=cpc/lvl${n}_ene.bin screens=$SCREENS > /dev/null
 		cat cpc/lvl$n.locks.bin cpc/lvl${n}_ene.bin cpc/lvl$n.map.bin > cpc/area.bin
-		$ZX0 cpc/area.bin cpc/lvl${i}_area.zx0 > /dev/null
+		$ZX0 cpc/area.bin cpc/lvl${n}_area.zx0 > /dev/null
 		$T/mkts_om $M mode=sprites in=$G/sprites$n.png out=cpc/spr.bin max=16 silent > /dev/null
-		$ZX0 cpc/spr.bin cpc/lvl${i}_spr.zx0 > /dev/null
+		$ZX0 cpc/spr.bin cpc/lvl${n}_spr.zx0 > /dev/null
 		rm cpc/lvl$n.locks.bin cpc/lvl$n.map.bin cpc/lvl${n}_ene.h cpc/lvl${n}_ene.bin cpc/area.bin cpc/spr.bin
-		i=$((i + 1))
 	done
 	# Screens
 	# (DIRECT_TO_PLAY: the title has the frame; one ending for every load)

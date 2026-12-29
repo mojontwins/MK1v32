@@ -19,8 +19,7 @@ set NN_LOAD=1
 if [%1]==[1] (set NN_LOAD=1& shift)
 if [%1]==[2] (set NN_LOAD=2& shift)
 set SCREENS=24
-set MAPMAX=680
-if %NN_LOAD%==2 set MAPMAX=830
+set MAPMAX=1024
 set LOCKS=4
 set G=..\gfx\cpc
 set M=platform=cpc cpcmode=1 pal=%G%\pal.png
@@ -41,8 +40,9 @@ rem Fixed sprite cells, in the binary
 rem Palettes: pal0.png (titles: my_inks), the inks of every level
 ..\utils\mkts_om.exe platform=cpc mode=palsasassembly in=%G%\pal0.png prefix=my_inks out=cpc\pal.h silent > nul
 for %%n in (0 1 2 3 4 5 6 7 8 9) do ..\utils\mkts_om.exe platform=cpc mode=pals in=%G%\pal%%n.png prefix=lvl%%n_pal out=cpc\lvl%%n_pal.h silent > nul
-rem Levels: cpc\lvlN_area.zx0 (locks, enemies + hotspots, map), cpc\lvlN_spr.zx0
-set I=0
+rem Levels: cpc\lvlN_area.zx0 (locks, enemies + hotspots, map), cpc\lvlN_spr.zx0,
+rem N = the level's number in the game (0-9), as the palettes: the two loads
+rem don't overwrite each other's (nn_blobs.h picks this load's)
 if %NN_LOAD%==2 goto :levels2
 call :level 0 10 2 99 || goto :error
 call :level 1 8 3 15 || goto :error
@@ -76,18 +76,17 @@ echo Output: %game%%NN_LOAD%.sna (the binary must end below 8800)
 goto :end
 
 :level
-rem %1 level, %2 %3 map size, %4 lock tile. Blobs are numbered in this load (I).
+rem %1 level, %2 %3 map size, %4 lock tile
 ..\utils\rle44map_sp.exe in=..\map\level%1.map out=cpc\lvl%1 size=%2,%3 tlock=%4 mk1locks keepempty maxlocks=%LOCKS% > nul
 for %%f in (cpc\lvl%1.map.bin) do if %%~zf GTR %MAPMAX% (echo ERROR: level %1 map is %%~zf bytes, NN_MAP_MAX is %MAPMAX% & exit /b 1)
 ..\utils\ene2h.exe ..\enems\level%1.ene cpc\lvl%1_ene.h bin=cpc\lvl%1_ene.bin screens=%SCREENS% > nul
 copy /b cpc\lvl%1.locks.bin + cpc\lvl%1_ene.bin + cpc\lvl%1.map.bin cpc\area.bin > nul
-if exist cpc\lvl%I%_area.zx0 del cpc\lvl%I%_area.zx0
-..\utils\zx0.exe cpc\area.bin cpc\lvl%I%_area.zx0 > nul
+if exist cpc\lvl%1_area.zx0 del cpc\lvl%1_area.zx0
+..\utils\zx0.exe cpc\area.bin cpc\lvl%1_area.zx0 > nul
 ..\utils\mkts_om.exe %M% mode=sprites in=%G%\sprites%1.png out=cpc\spr.bin max=16 silent > nul
-if exist cpc\lvl%I%_spr.zx0 del cpc\lvl%I%_spr.zx0
-..\utils\zx0.exe cpc\spr.bin cpc\lvl%I%_spr.zx0 > nul
+if exist cpc\lvl%1_spr.zx0 del cpc\lvl%1_spr.zx0
+..\utils\zx0.exe cpc\spr.bin cpc\lvl%1_spr.zx0 > nul
 del cpc\lvl%1.locks.bin cpc\lvl%1.map.bin cpc\lvl%1_ene.h cpc\lvl%1_ene.bin cpc\area.bin cpc\spr.bin
-set /a I=%I%+1
 goto :eof
 
 :error

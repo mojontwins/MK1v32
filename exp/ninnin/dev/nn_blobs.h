@@ -1,57 +1,59 @@
 // Nin Nin CPC - the level blobs and palettes. Hand-written; the blobs are
-// made by comp_cpc.sh / comp_cpc.bat with the MK1 utils, numbered 0.. in the
-// load (cpc/lvl0_area.zx0 is the load's first level).
+// made by comp_cpc.sh / comp_cpc.bat with the MK1 utils, named after the
+// level's number in the game (cpc/lvl7_area.zx0 is level 7, the third of
+// load 2), so the two loads don't overwrite each other's.
 
 // Per level of this load (zx0): the level area (locks, enemies + hotspots,
-// map) and the level's sprite cells
-extern unsigned char lvl0_area [];
-extern unsigned char lvl1_area [];
-extern unsigned char lvl2_area [];
-extern unsigned char lvl0_spr [];
-extern unsigned char lvl1_spr [];
-extern unsigned char lvl2_spr [];
+// map) and the level's sprite cells. Both loads have 5 levels (NN_LEVELS).
+extern unsigned char nn_area0 [], nn_area1 [], nn_area2 [], nn_area3 [], nn_area4 [];
+extern unsigned char nn_spr0 [], nn_spr1 [], nn_spr2 [], nn_spr3 [], nn_spr4 [];
 #asm
-	._lvl0_area
+	#if NN_LOAD == 1
+	._nn_area0
 		BINARY "cpc/lvl0_area.zx0"
-	._lvl1_area
-		BINARY "cpc/lvl1_area.zx0"
-	._lvl2_area
-		BINARY "cpc/lvl2_area.zx0"
-	._lvl0_spr
+	._nn_spr0
 		BINARY "cpc/lvl0_spr.zx0"
-	._lvl1_spr
+	._nn_area1
+		BINARY "cpc/lvl1_area.zx0"
+	._nn_spr1
 		BINARY "cpc/lvl1_spr.zx0"
-	._lvl2_spr
+	._nn_area2
+		BINARY "cpc/lvl2_area.zx0"
+	._nn_spr2
 		BINARY "cpc/lvl2_spr.zx0"
+	._nn_area3
+		BINARY "cpc/lvl3_area.zx0"
+	._nn_spr3
+		BINARY "cpc/lvl3_spr.zx0"
+	._nn_area4
+		BINARY "cpc/lvl4_area.zx0"
+	._nn_spr4
+		BINARY "cpc/lvl4_spr.zx0"
+	#else
+	._nn_area0
+		BINARY "cpc/lvl5_area.zx0"
+	._nn_spr0
+		BINARY "cpc/lvl5_spr.zx0"
+	._nn_area1
+		BINARY "cpc/lvl6_area.zx0"
+	._nn_spr1
+		BINARY "cpc/lvl6_spr.zx0"
+	._nn_area2
+		BINARY "cpc/lvl7_area.zx0"
+	._nn_spr2
+		BINARY "cpc/lvl7_spr.zx0"
+	._nn_area3
+		BINARY "cpc/lvl8_area.zx0"
+	._nn_spr3
+		BINARY "cpc/lvl8_spr.zx0"
+	._nn_area4
+		BINARY "cpc/lvl9_area.zx0"
+	._nn_spr4
+		BINARY "cpc/lvl9_spr.zx0"
+	#endif
 #endasm
-#if NN_LEVELS > 3
-	extern unsigned char lvl3_area [];
-	extern unsigned char lvl3_spr [];
-	#asm
-		._lvl3_area
-			BINARY "cpc/lvl3_area.zx0"
-		._lvl3_spr
-			BINARY "cpc/lvl3_spr.zx0"
-	#endasm
-#endif
-#if NN_LEVELS > 4
-	extern unsigned char lvl4_area [];
-	extern unsigned char lvl4_spr [];
-	#asm
-		._lvl4_area
-			BINARY "cpc/lvl4_area.zx0"
-		._lvl4_spr
-			BINARY "cpc/lvl4_spr.zx0"
-	#endasm
-	unsigned char *lvl_area [] = { lvl0_area, lvl1_area, lvl2_area, lvl3_area, lvl4_area };
-	unsigned char *lvl_spr [] = { lvl0_spr, lvl1_spr, lvl2_spr, lvl3_spr, lvl4_spr };
-#elif NN_LEVELS > 3
-	unsigned char *lvl_area [] = { lvl0_area, lvl1_area, lvl2_area, lvl3_area };
-	unsigned char *lvl_spr [] = { lvl0_spr, lvl1_spr, lvl2_spr, lvl3_spr };
-#else
-	unsigned char *lvl_area [] = { lvl0_area, lvl1_area, lvl2_area };
-	unsigned char *lvl_spr [] = { lvl0_spr, lvl1_spr, lvl2_spr };
-#endif
+unsigned char *lvl_area [] = { nn_area0, nn_area1, nn_area2, nn_area3, nn_area4 };
+unsigned char *lvl_spr [] = { nn_spr0, nn_spr1, nn_spr2, nn_spr3, nn_spr4 };
 
 // The 4 inks of every level (mkts_om mode=pals of gfx/cpc/palN.png), all ten:
 // nn_pal [] goes by the level's number in the game (nn_l). DE NADAL's surface

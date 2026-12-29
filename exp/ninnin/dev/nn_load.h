@@ -14,11 +14,9 @@
 #if NN_LOAD == 1
 	#define NN_FIRST 		0
 	#define NN_LEVELS 		5
-	#define NN_MAP_MAX 		680		// largest RLE44 map of the load (627)
 #else
 	#define NN_FIRST 		5
 	#define NN_LEVELS 		5
-	#define NN_MAP_MAX 		830		// (824)
 	#define NN_CASTLE 				// EL CASTLER's puzzles (nn_castle.h)
 #endif
 
@@ -35,6 +33,10 @@
 //   mapa      up to NN_MAP_MAX	rle44map_sp: index (2 x S) + screens, last
 // with S = NN_MAP_W x NN_MAP_H. comp_cpc.sh checks the map sizes.
 #define MAX_LOCKS 			4
+
+// Room for the largest RLE44 map of both loads (824 bytes, load 2), with
+// some margin. comp_cpc.sh / .bat check it (MAPMAX).
+#define NN_MAP_MAX 			1024
 
 // Each level's sprite cells (gfx/cpc/spritesN.png, 16 cells of 64 bytes:
 // enemies 0-7, swim frames 8-13, drop 14) are decompressed to NN_SPR_BASE,
