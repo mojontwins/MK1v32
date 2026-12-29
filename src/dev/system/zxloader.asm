@@ -1,4 +1,4 @@
-; Uwol (ZX) - tape loader, at 24000 (BASIC: CLEAR 23999, LOAD ""CODE, USR 24000)
+; MK1 (ZX) - tape loader, at 24000 (BASIC: CLEAR 23999, LOAD ""CODE, USR 24000)
 ;
 ; Loads (headerless) the screen and the game at 24200. Then, if it's a 128K,
 ; the music & effects (RAM1.bin, the WYZ player) into RAM1 at C000. On a 48K

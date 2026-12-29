@@ -765,6 +765,13 @@ void move (void) {
 			call _pad_read
 	#endasm
 
+	#ifdef PLAYER_CUSTOM_MOVE
+		// Physics and collision replaced by player_custom_move () (custom.h):
+		// it moves player.x, y, vx, vy, updates gpx, gpy, player.possee and
+		// sets player.next_frame. The Ramiro ports: addons/ramiro.h.
+		player_custom_move ();
+	#else
+
 	// =================================================
 	//                     Vertical
 	// =================================================
@@ -1963,6 +1970,8 @@ void move (void) {
 		#endasm
 	#endif
 
+	#endif
+
 	// =================================================
 	//                       Extras
 	// =================================================
@@ -2121,15 +2130,41 @@ void move (void) {
 }
 
 void shl_player_coords (void) {
-	#asm
-			ld  a, (_gpx)
-			call Ashl16_HL
-			ld  (_player), hl
+	#ifdef PLAYER_CUSTOM_MOVE
+		// msc4 calls this after every script run. Only rewrite player.x / y
+		// if gpx / gpy actually changed, so running a script (e.g. pressing
+		// the action key) does not drop the sub-pixel part of the position.
+		#asm
+				ld  hl, (_player)
+				call HLshr6_A
+				ld  c, a
+				ld  a, (_gpx)
+				cp  c
+				jr  z, shl_player_coords_x_done
+				call Ashl16_HL
+				ld  (_player), hl
+			.shl_player_coords_x_done
 
-			ld  a, (_gpy)
-			call Ashl16_HL
-			ld  (_player + 2), hl
-	#endasm
+				ld  hl, (_player + 2)
+				call HLshr6_A
+				ld  c, a
+				ld  a, (_gpy)
+				cp  c
+				ret z
+				call Ashl16_HL
+				ld  (_player + 2), hl
+		#endasm
+	#else
+		#asm
+				ld  a, (_gpx)
+				call Ashl16_HL
+				ld  (_player), hl
+
+				ld  a, (_gpy)
+				call Ashl16_HL
+				ld  (_player + 2), hl
+		#endasm
+	#endif
 }
 
 void init_player_values (void) {

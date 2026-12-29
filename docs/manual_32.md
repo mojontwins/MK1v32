@@ -799,6 +799,49 @@ al inicio, el número de objetos que hay que recoger, etcétera.
   32 por defecto). `MAX_FLAGS` es el tamaño del array de flags del script, y `MAX_ENEMS`
   el número de enemigos por pantalla.
 
+### Sonido
+
+Al principio de `config.h` están las opciones de sonido:
+
+```c
+    //#define MODE_128K_DUAL                    // ZX: on a 128K, WYZ music & AY effects from RAM1 (see speccy.h)
+    //#define SFX_IDLE_PLAYER                   // ZX: non blocking beeper effects in the idle frame time (sfx_player.h)
+    //#define SFX_MIN_SLICE             1500    // ZX: with SFX_IDLE_PLAYER, minimum sound per frame (~21 T-states units)
+    //#define WYZ_FX_CHANNEL            0       // CPC: effects over channel A (drums on B), as the original
+    //#define WYZ_SONG_BUFFER           0x8DB0  // CPC: biggest song unpacked (title, 579 bytes) ends at 0x9000
+```
+
+* `MODE_128K_DUAL` (ZX): la misma cinta sirve para 48K y 128K. En un 128K suenan música
+  y efectos del AY con el reproductor WYZ; en un 48K, el beeper. El reproductor, las
+  canciones y los efectos del AY van en un bloque aparte, `ogt/ram1/ram1.bin`, que se
+  ensambla para `C000` y empieza por una tabla de saltos: `C000` ISR, `C003` inicio,
+  `C006` tocar canción (A), `C009` efecto (A), `C00C` parar. El cargador
+  `system/zxloader.asm` (que se carga en 24000 desde `system/loader128.bas`) carga la
+  pantalla y el juego, mira si es un 128K y, si lo es, carga `ram1.bin` en la página 1 en
+  `C000`; en un 48K no lo carga. Al arrancar, el juego vuelve a mirarlo (`is128k`).
+  Desde tu código: `ay_play_music (n)` y `ay_stop_sound ()`, que en un 48K no hacen nada,
+  y `peta_el_beeper (n)`, que en un 128K toca el efecto del AY con el mismo número. El
+  esqueleto no trae `ram1`: Uwol y Nanako (`exp/uwol`, `exp/nanako`) son los ejemplos,
+  con su `ogt/ram1/ram1.asm` y su `comp.bat`.
+
+* `SFX_IDLE_PLAYER` (ZX): los efectos de beeper no paran el juego. En lugar de esperar
+  con `halt` a que acabe el frame, el bucle principal hace sonar el efecto en curso hasta
+  la interrupción que cierra el frame (`sfx_player.h`). Un efecto sólo interrumpe a otro
+  si es al menos igual de importante. Los efectos salen de `sfx/sfx.txt`, que convierte
+  `sfxcnv` a `speccy/sfx.h`.
+
+* `SFX_MIN_SLICE` (ZX, con `SFX_IDLE_PLAYER`): sonido mínimo por frame, en unidades de
+  unos 21 T-states, para cuando al juego le queda poco tiempo libre. Sin definir (o 0),
+  sólo suena en el tiempo libre.
+
+* `WYZ_FX_CHANNEL` (CPC): canal del AY para los efectos: 0 (A), 1 (B) o 2 (C). Por
+  defecto, 1.
+
+* `WYZ_SONG_BUFFER` (CPC): dónde se descomprime la canción que suena. Por defecto,
+  `0x8800`. Tiene que caber la canción más grande, descomprimida, antes de `0x9000`, donde
+  empieza el superbuffer. Si tus canciones son pequeñas, súbelo y ganas memoria por
+  debajo.
+
 ## II. Tipo de motor
 
 Esta sección se usa para definir el comportamiento del motor. Muchas directivas están
@@ -899,6 +942,18 @@ En esta versión de **MTE MK1** sólo funciona en vista lateral.
     //#define FANTIES_LIFE_GAUGE        10     // Amount of shots needed to kill flying enemies.
 ```
 
+### Enemigos que mueren
+
+```c
+    //#define ENEMIES_MAY_DIE
+```
+
+Los enemigos pueden morir: incluye `enems_kill ()`, que quita vida al enemigo en curso
+y lo mata cuando se le acaba; los enemigos muertos (bit 7 de su tipo, `t`) ya no se
+mueven ni se dibujan, y al empezar una partida vuelven todos a la vida
+(`init_malotes ()`). Se activa sola con `PLAYER_KILLS_ENEMIES` o `PLAYER_CAN_FIRE` (lo
+hace `churromain.c`). Actívala tú si los matas desde tu código.
+
 ### Enemigos custom
 
 ```c
@@ -928,6 +983,7 @@ Ver el capítulo 7.
     //#define FAKE_SIDE_VIEW                     // For gravity 0 games! Needs PLAYER_MOGGY_STYLE enabled.
 
     #define PLAYER_HAS_JUMP                     // If defined, player is able to jump.
+    //#define PLAYER_JUMP_FIRE_ONLY              // Won't jump with UP, only FIRE
     //#define PLAYER_HAS_JETPAC                  // If defined, player can thrust a vertical jetpac
     //#define PLAYER_KILLS_ENEMIES               // If defined, stepping on enemies kills them
     //#define PLAYER_MIN_KILLABLE        3       // Only kill enemies with id >= PLAYER_MIN_KILLABLE
@@ -946,6 +1002,11 @@ Ver el capítulo 7.
 
 * `PLAYER_HAS_JUMP`: el jugador puede saltar. Para saltar hace falta estar apoyado en
   algo (`possee`) o sobre una plataforma móvil (`gotten`).
+
+* `PLAYER_JUMP_FIRE_ONLY`: se salta sólo con FIRE, y ARRIBA queda libre para lo que
+  quieras (escaleras, acciones de tu código). Sin ella se salta con ARRIBA o con FIRE, o
+  sólo con ARRIBA si el jugador dispara (`PLAYER_CAN_FIRE`, que manda sobre esta
+  opción).
 
 * `PLAYER_HAS_JETPAC`: **no está implementado** en la v3.2 (el código es un comentario).
   No lo actives.
@@ -974,7 +1035,9 @@ Ver el capítulo 7.
     //#define PLAYER_CUSTOM_VENG                 // Replace Vertical axis for your own
     //#define PLAYER_CUSTOM_HENG                 // Replace Horizontal axis for your own
     #define PLAYER_CUSTOM_FRAME                  // Replace frame number selection for your own
+    //#define PLAYER_CUSTOM_MOVE                 // Replace physics + collision (addons/ramiro.h)
     //#define PLAYER_CUSTOM_BG_HIT               // Implement your own bounce.
+    //#define PLAYER_MOVE_OVERRIDE               // Call to player_move_override before move
     //#define ENABLE_CUSTOM_MAP_RENDERER         // Implement your own map renderer / map data.
     //#define ENABLE_CUSTOM_HOTSPOTS             // Add your own hotspots!
     //#define ENABLE_CUSTOM_FLICK                // define flick_* in custom_flick.h, return 0 to override flick
@@ -1643,6 +1706,44 @@ porque su motor de natação necesita otro comportamiento.
 Devuelve el frame de animación del jugador (0-7: 0-3 es "hacia la derecha", 4-7 "hacia
 la izquierda" en vista lateral). Se usa mucho para hacer que el muñeco "mire" en la
 dirección en la que se mueve, o para que se caiga en vertical.
+
+### `player_custom_move()`
+
+```c
+    #ifdef PLAYER_CUSTOM_MOVE
+        void player_custom_move (void) {
+            // Completely replace player movement & collision
+        }
+    #endif
+```
+
+Con `PLAYER_CUSTOM_MOVE` el motor no mueve al jugador: lee las teclas y llama a esta
+función, que lo hace todo. Tiene que mover `player.x`, `player.y`, `player.vx` y
+`player.vy`, dejar en `gpx` y `gpy` la posición en píxeles, poner `player.possee` y
+elegir `player.next_frame`. Lo que no cambia es todo lo de alrededor: enemigos,
+*hotspots*, tiles que matan, el script y el cambio de pantalla. `player_custom_veng ()` y
+`player_custom_heng ()` no se usan (no hay motor que modificar). Los Ramiro
+(`exp/ramiros`) lo usan con su motor en `addons/ramiro.h`.
+
+Tras ejecutar el script (que puede mover al jugador, por ejemplo con `WARP TO`), el motor
+pasa `gpx` y `gpy` a `player.x` y `player.y`. Con `PLAYER_CUSTOM_MOVE` sólo lo hace si
+han cambiado, para no perder la parte fraccionaria de la posición cada vez que corre un
+script.
+
+### `player_move_override()`
+
+```c
+    #ifdef PLAYER_MOVE_OVERRIDE
+        unsigned char player_move_override (void) {
+            // Return 1 if call to `move` should be skipped.
+            return 0;
+        }
+    #endif
+```
+
+Se llama cada frame justo antes de mover al jugador (después de los enemigos). Si
+devuelve 1, el motor no lo mueve ese frame: sirve para momentos en los que el jugador no
+debe moverse (una animación, un diálogo) sin tocar el motor.
 
 ### `custom_bg_hit()`
 

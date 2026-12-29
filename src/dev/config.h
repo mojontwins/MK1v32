@@ -84,8 +84,8 @@
 //#define FANTY_A 					12		// Flying enemies acceleration.
 //#define FANTIES_LIFE_GAUGE		10		// Amount of shots needed to kill flying enemies.
 
-// This one is auto-activated with several combinations but you may activate it for yourself
-// if you need it...
+// Enemies can be killed (enems_kill ()): auto-activated by PLAYER_KILLS_ENEMIES and
+// PLAYER_CAN_FIRE (churromain.c). Activate it for yourself to kill them from custom.h.
 //#define ENEMIES_MAY_DIE
 // Make your own!
 // --------------
