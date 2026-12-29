@@ -325,7 +325,10 @@ void uwol_fanty_create (void) {
 	en_an_y [gpit] = malotes [uwol_fanty_idx].y << 6;
 	en_an_vx [gpit] = en_an_vy [gpit] = 0;
 	en_an_state [gpit] = CELL_FANTY_R;
-	peta_el_beeper (SFX_FANTY);
+	// CPC: SFX_FANTY is the silent effect 0, it would only cut another one.
+	#ifndef CPC
+		peta_el_beeper (SFX_FANTY);
+	#endif
 	UWOL_MUSIC (MUSIC_FANTY);
 }
 
@@ -976,7 +979,11 @@ void uwol_open_exits (void) {
 	}
 
 	uwol_exit = 1;
-	peta_el_beeper (SFX_EXITS);
+	// CPC: the original had no sound for this, SFX_EXITS is the silent effect
+	// 0, and starting it cut the last coin's (same channel).
+	#ifndef CPC
+		peta_el_beeper (SFX_EXITS);
+	#endif
 }
 
 void uwol_leave (unsigned char right) {

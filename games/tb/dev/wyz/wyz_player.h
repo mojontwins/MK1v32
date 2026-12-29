@@ -11,6 +11,19 @@ void wyz_init (void) {
 
 void __FASTCALL__ wyz_play_music (unsigned char m) {
 	#asm
+		// Pause the music (bit 1) and clear the loop bit (4) until the new
+		// song is unpacked and decoded. The ISR used to go on playing the old
+		// song while the new one was unpacked over it, and CARGA_CANCION sets
+		// bit 1 before decoding, so an interrupt could also play a half-loaded
+		// song: garbled or mixed songs, instruments on the wrong channel until
+		// the next one. Effects (bits 2, 3) go on. No di: the ISR counts
+		// interrupts.
+		ex  de, hl
+		ld  hl, INTERR
+		res 1, (hl)
+		res 4, (hl)
+		ex  de, hl
+
 		// HL -> song number
 		add hl, hl 	// *2
 		ld  de, _wyz_songs
@@ -24,8 +37,11 @@ void __FASTCALL__ wyz_play_music (unsigned char m) {
 		ld  de, WYZ_SONG_BUFFER
 		call depack
 
-		ld  a, 0
-		call CARGA_CANCION
+		xor a
+		ld  (SONG), a 			// Song 0: the buffer (TABLA_SONG)
+		call DECODE_SONG
+		ld  hl, INTERR
+		set 1, (hl) 			// Complete: play it
 		ld  a, 1
 		ld  (_isr_player_on), a
 	#endasm
