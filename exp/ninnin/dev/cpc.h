@@ -620,7 +620,7 @@ void system_init (void) {
 
 	#ifdef CPC_DIRTY
 		for (cd_i = 0; cd_i < SW_SPRITES_ALL; cd_i ++) {
-			sp_sw [cd_i].sp0 = sp_sw [cd_i].sp1 = (int) spr_empty;
+			sp_sw [cd_i].sp0 = sp_sw [cd_i].sp1 = (int) (spr_empty);
 			sp_sw [cd_i].cox = sp_sw [cd_i].coy = 0;
 		}
 		cd_init ();
