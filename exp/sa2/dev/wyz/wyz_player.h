@@ -1173,7 +1173,7 @@ nonewblack:
 	.ENVOLVENTE_BACK defb 0 ;.defb BACKUP DE LA FORMA DE LA ENVOLENTE	
 
 	.DATOS_NOTAS
-		; Sir Ababol 2: the note table of the original (cpcwyzlib), 76 notes
+		// SA2 ONLY: the note table of the original (cpcwyzlib), 76 notes
 		defw 	0x0000, 0x0000
 		defw 	1053,994,938,886,836,789,745,703,663,626
 		defw 	591,558,526,497,469,443,418,394,372,351
@@ -1183,11 +1183,13 @@ nonewblack:
 		defw 	58,55,52,49,46,43,41,39,36,34
 		defw 	32,31,29,27,26,24,23,21,20,19
 		defw 	18,17,16,15,14,13
+		// SA2 ONLY END
 
 	.TABLA_SONG
 		defw 	WYZ_SONG_BUFFER
 
-	; (TABLA_EFECTOS is in efectos.h: Sir Ababol 2 has 12 effects)
+	// SA2 ONLY: TABLA_EFECTOS is in efectos.h (Sir Ababol 2 has 12 effects)
+	// SA2 ONLY END
 
 	.LINE_COUNTER
 		defb 0

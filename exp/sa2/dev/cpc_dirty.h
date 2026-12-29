@@ -2,9 +2,9 @@
 // Copyleft 2011, 2026 by The Mojon Twins
 
 // cpc_dirty.h - CPC backend without superbuffer (CPC_DIRTY): the glue
-// between the engine and the cpcdirty library (lib/cpcdirty, link with
+// between the engine and the cpcdirty library (exp/lib/cpcdirty, link with
 // -lcpcdirty instead of -lcpcrslib_mt). The renderer itself, the memory map
-// and the three modes are described in lib/cpcdirty/README.md.
+// and the three modes are described in exp/lib/cpcdirty/README.md.
 //
 //   MODE_1                mode 1, 4 pens, sprite pen 0 transparent
 //   MODE_0                planar mode 0, split palette (pen = bg * 4 + spr),

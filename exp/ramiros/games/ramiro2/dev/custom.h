@@ -17,6 +17,13 @@
 
 #include "../../../addons/ramiro.h"
 
+// ENABLE_CUSTOM_CODE: the engine calls these and before_vsync ()
+void entering_game (void) {
+}
+
+void entering_screen (void) {
+}
+
 void before_vsync (void) {
 	#asm
 			jp  _ramiro_before_vsync

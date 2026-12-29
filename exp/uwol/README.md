@@ -189,6 +189,22 @@ En el motor (`speccy.h`, `mainloop.h`, con `MODE_128K_DUAL`):
 
 Comprobado en el emulador sin ROM (con paginación 128K y registro del AY añadidos): en un 128K suena la música en los tres canales y el salto toca el efecto 7 del original por el canal A; en un 48K no se escribe nada en el AY y suenan los efectos del beeper. El cargador usa la rutina de cinta de la ROM y queda por probar en un emulador de verdad.
 
+## Motor
+
+Uwol usa el motor exp (`exp/src`): sus archivos de motor son una copia exacta de los de `exp/src/dev` (`exp/src/engine_files.txt`), salvo los bloques marcados `UWOL ONLY` (`exp/check_engine.py uwol` lo comprueba). Sus pantallas (título, pirámide, finales, game over y marco) están en `dev/custom_screens.h`, con `CUSTOM_SCREENS`.
+
+En CPC activa dos opciones que nacieron en Uwol y ahora son del motor: `CPC_TEXT_NEWLINE` (`%` es un salto de línea en `draw_text ()`) y `CPC_CORTINA` (la cortina de modo 0 al acabar la partida).
+
+Bloques marcados:
+
+| Archivo | Qué hace |
+| --- | --- |
+| `engine.h` (2) | Uwol puede subir hasta 15 píxeles por encima del área de juego, y su seguro al aterrizar |
+| `mainloop.h` (1) | Sin hotspots con `gpy` entre 241 y 255 |
+| `mainloop.h` (3) | Bloques comentados: el marco y la música los pone Uwol |
+| `speccy.h` (1 línea) | El sprite del jugador se recorta con `gpy` entre 240 y 255 |
+| `speccy.h`, `cpc.h` (1 y 1) | Sombras automáticas: la columna 0 por debajo de la fila 0 no proyecta sombra sobre la 1 |
+
 ## Pendiente
 
 - Música de Beepola para el 48K. En un 48K, el título usa la canción de ejemplo.

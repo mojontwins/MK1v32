@@ -10,7 +10,7 @@
 #define MAX_ENEMS 3
 #define MAX_FLAGS 32
 
-#if defined PLAYER_KILLS_ENEMIES || defined PLAYER_CAN_FIRE
+#if defined PLAYER_KILLS_ENEMIES || defined PLAYER_CAN_FIRE || defined ENEMIES_CAN_DIE
 	#define ENEMIES_MAY_DIE
 #endif
 
@@ -22,6 +22,9 @@
 #else
 	#include "speccy/tileset.h"
 	#include "speccy/sprites.h"
+	#ifdef PLAYER_TALL
+		#include "speccy/player.h" 	// 16x24 player (sprcnv2 tall)
+	#endif
 	#include "speccy/extrasprites.h"
 #endif
 

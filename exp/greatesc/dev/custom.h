@@ -69,6 +69,13 @@ void clock_reset (void) {
 	routine_for_hour ();
 }
 
+// ENABLE_CUSTOM_CODE: the engine calls these and before_vsync ()
+void entering_game (void) {
+}
+
+void entering_screen (void) {
+}
+
 void before_vsync (void) {
 	// Advance the clock. Asleep in the hut at night, time flies (x4).
 	cl_ticks ++;

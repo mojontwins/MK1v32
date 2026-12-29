@@ -12,19 +12,7 @@ extern unsigned char s_title [];
 extern unsigned char s_marco [];
 extern unsigned char s_ending [];
 
-#ifdef CPC_DIRTY
-	// CPC_DIRTY screens: zx0 of a mkts_om superbuffer (cd_unpack_screen)
-	#asm
-		._s_title
-			BINARY "cpc/titlec.bin"
-		._s_marco
-		#ifndef DIRECT_TO_PLAY
-			BINARY "cpc/marcoc.bin"
-		#endif
-		._s_ending
-			BINARY "cpc/endingc.bin"
-	#endasm
-#else
+// CPC: zx0 of a mkts_om superbuffer, also with CPC_DIRTY (cd_unpack_screen)
 #asm
 	._s_title
 		BINARY "titlec.bin"
@@ -37,7 +25,6 @@ extern unsigned char s_ending [];
 	._s_ending
 		BINARY "endingc.bin"
 #endasm
-#endif
 
 void title_screen (void) {
 	#if defined CPC && defined AUTO_SPLIT
@@ -65,13 +52,16 @@ void title_screen (void) {
 			ld  hl, _s_title
 			call _unpack_screen
 	#endasm
+	#ifdef CPC
+		cpc_ShowTileMap (1);
+	#endif
 	
-	#ifndef CHR_MAPPED_TILES 	// the charset may have no font
-	draw_text (12, 12, 
-		#ifndef CPC 
-			4,
-		#endif
-	"MK1 V3.2");
+	#if !defined CHR_MAPPED_TILES && !defined NO_TITLE_VERSION 	// (CHR_MAPPED_TILES: maybe no font)
+		draw_text (12, 12, 
+			#ifndef CPC 
+				4,
+			#endif
+		"MK1 V3.2");
 	#endif
 
 	#ifdef CPC
@@ -80,6 +70,11 @@ void title_screen (void) {
 	#else 
 		#asm 
 				call SPUpdateNow
+		#endasm
+		#ifdef MODE_128K_DUAL
+			if (is128k) ay_play_music (MUSIC_TITLE); else
+		#endif
+		#asm
 				call musicstart
 		#endasm
 	#endif
@@ -115,6 +110,7 @@ void game_ending (void) {
 
 	#ifdef CPC
 		cpc_ShowTileMap (1);
+		cpc_UpdateNow (0);
 		AY_PLAY_MUSIC (0);
 	#else
 		#asm 

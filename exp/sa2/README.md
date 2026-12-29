@@ -87,6 +87,20 @@ comp_cpc.bat 1 justcompile                        sin convertir recursos
   (`cut_frame.png`, `cut_winN.png`). La lámina 0 no la usa el original. En una sola
   partida no hace falta el programa de escenas del original.
 
+## Motor
+
+SA2 usa el motor exp (`exp/src`), con el backend `CPC_DIRTY` de `exp/lib/cpcdirty`
+(`dev/cpc_dirty.h` es el del motor). Sus archivos de motor son copia de los de
+`exp/src/dev` salvo un archivo con bloques propios (`exp/check_engine.py sa2`):
+
+| Archivo | Bloque | Qué hace |
+|---|---|---|
+| `dev/wyz/wyz_player.h` | `SA2 ONLY` | La tabla de notas del original (cpcwyzlib, 76 notas) en lugar de la de MK1. |
+| `dev/wyz/wyz_player.h` | `SA2 ONLY` | Sin `TABLA_EFECTOS`: está en `dev/wyz/efectos.h`, porque SA2 tiene 12 efectos. |
+
+El binario cambia unos bytes respecto al motor anterior (el arreglo de
+`shl_player_coords ()` de vanilla), pero el juego es el mismo.
+
 ## El juego (`dev/sa2_play.h`)
 
 El `engine.h`, `printer.h` y `levelmanager.h` del original, en ensamblador sobre MK1, con

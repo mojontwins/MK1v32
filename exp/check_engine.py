@@ -16,7 +16,7 @@
 #   check_engine.py [--engine DIR] [--quiet] [GAME_DIR...]
 #
 #   --engine DIR   the engine to check against (default: exp/src)
-#   GAME_DIR       games to check (default: every game in exp/ with a dev/,
+#   GAME_DIR       games to check, as paths or names in exp/ (default: every game with a dev/,
 #                  exp/ramiros/games/* included, but exp/src and julifrustris)
 #
 # Prints, per game and file, OK or the lines that differ outside the marks.
@@ -124,7 +124,8 @@ def main ():
 			print (__doc__ if __doc__ else open (__file__).read ().split ('\nimport') [0])
 			return 0
 		else:
-			games.append (a)
+			# A path, or a game's name in exp/ (uwol, ramiros/games/ramiro1)
+			games.append (a if os.path.isdir (a) else os.path.join (HERE, a))
 	games = games or default_games ()
 	files = engine_files (engine)
 	failed = 0

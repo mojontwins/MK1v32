@@ -80,17 +80,28 @@ What it provides:
     slots 91–95, where msc4's decoder puts them, and `¡ ¿ Ñ` in the `< > =`
     slots, so the script writes them as `< > =`.
 
-## Changes to the engine
+## Engine
 
-There are two changes, both in `dev/engine.h` and both only active with
-`PLAYER_CUSTOM_MOVE`:
+Both games use the exp engine (`exp/src`): their engine files are an exact copy
+of `exp/src/dev`'s, with no blocks of their own
+(`exp/check_engine.py ramiros/games/ramiro1 ramiros/games/ramiro2`).
+
+The two changes these games needed are in the engine now, vanilla and exp,
+and only act with `PLAYER_CUSTOM_MOVE`:
 
 1. **The move hook.** `move ()` calls `player_custom_move ()` instead of the
-   built-in physics and collision.
+   built-in physics and collision. `player_custom_move ()` also sets
+   `player.next_frame` (unless `PLAYER_CUSTOM_FRAME` is on).
 2. **`shl_player_coords ()`.** It now rewrites `player.x` / `player.y` only if
    `gpx` / `gpy` changed. msc4 calls it after every script run. Without
    this, every press of DOWN (the action key, which is also hover) dropped
    the sub-pixel position, and Ramiro moved differently from Ramiro 4.
+
+The screens (title with the controls menu, frame, ending) are in
+`dev/custom_screens.h`, with `CUSTOM_SCREENS`. With the new engine
+`before_vsync ()` is only called with `ENABLE_CUSTOM_CODE`, which is on (with
+empty `entering_game ()` and `entering_screen ()` in `custom.h`).
+`CPC_TEXT_NEWLINE` stays off: on CPC the text box uses `%` as a corner tile.
 
 ## Data conversion (tools/)
 

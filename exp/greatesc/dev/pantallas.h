@@ -3,10 +3,16 @@
 
 // Customise title / game over / ending here
 
+#ifdef CUSTOM_SCREENS
+	// Your own title_screen (), game_over (), game_ending () (and screens)
+	#include "custom_screens.h"
+#else
+
 extern unsigned char s_title [];
 extern unsigned char s_marco [];
 extern unsigned char s_ending [];
 
+// CPC: zx0 of a mkts_om superbuffer, also with CPC_DIRTY (cd_unpack_screen)
 #asm
 	._s_title
 		BINARY "titlec.bin"
@@ -46,13 +52,16 @@ void title_screen (void) {
 			ld  hl, _s_title
 			call _unpack_screen
 	#endasm
+	#ifdef CPC
+		cpc_ShowTileMap (1);
+	#endif
 	
-	#ifndef NO_TITLE_VERSION		// Camp Escape: the title art carries its own text
-	draw_text (12, 12, 
-		#ifndef CPC 
-			4,
-		#endif
-	"MK1 V3.2");
+	#if !defined CHR_MAPPED_TILES && !defined NO_TITLE_VERSION 	// (CHR_MAPPED_TILES: maybe no font)
+		draw_text (12, 12, 
+			#ifndef CPC 
+				4,
+			#endif
+		"MK1 V3.2");
 	#endif
 
 	#ifdef CPC
@@ -61,6 +70,11 @@ void title_screen (void) {
 	#else 
 		#asm 
 				call SPUpdateNow
+		#endasm
+		#ifdef MODE_128K_DUAL
+			if (is128k) ay_play_music (MUSIC_TITLE); else
+		#endif
+		#asm
 				call musicstart
 		#endasm
 	#endif
@@ -96,6 +110,7 @@ void game_ending (void) {
 
 	#ifdef CPC
 		cpc_ShowTileMap (1);
+		cpc_UpdateNow (0);
 		AY_PLAY_MUSIC (0);
 	#else
 		#asm 
@@ -116,6 +131,10 @@ void game_ending (void) {
 	#endif
 }
 
+#if !defined GAME_OVER_TEXT && !defined CHR_MAPPED_TILES
+	#define GAME_OVER_TEXT "GAME OVER!"
+#endif
+
 void game_over (void) {
 	#ifdef CPC 
 		AY_STOP_SOUND ();
@@ -134,11 +153,15 @@ void game_over (void) {
 			ld  (__t), a
 	#endasm
 	draw_rectangle ();	
+	// With CHR_MAPPED_TILES the charset may have no font: give GAME_OVER_TEXT
+	// in your own characters (draw_text prints c - 32) or nothing is printed.
+	#if !defined CHR_MAPPED_TILES || defined GAME_OVER_TEXT
 	draw_text (11, 12, 
 		#ifndef CPC
 			64+1*8+7, 
 		#endif
-		"GAME OVER!");
+		GAME_OVER_TEXT);
+	#endif
 	
 
 	#ifdef CPC
@@ -158,3 +181,4 @@ void game_over (void) {
 		AY_STOP_SOUND ();
 	#endif
 }
+#endif

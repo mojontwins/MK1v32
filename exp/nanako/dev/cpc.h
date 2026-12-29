@@ -3,17 +3,25 @@
 
 // Pestecé specific shit (most of it)
 
-#include <cpcrslib_mt.h>
+#ifdef CPC_DIRTY
+	// cpcdirty.h comes with cpc_dirty.h, below (lib/cpcdirty, -lcpcdirty)
+#else
+	#include <cpcrslib_mt.h>
+#endif
 
 // We are using some stuff from CPCRSLIB directly
 #asm
 	// Imports
 
+	#ifndef CPC_DIRTY
 		XREF _nametable
+	#endif
 		XREF tabla_teclas
 		LIB cpc_KeysData
+	#ifndef CPC_DIRTY
 		LIB cpc_UpdTileTable
 		LIB cpc_InvalidateRect
+	#endif
 		LIB cpc_TestKeyboard
 
 	// Exports
@@ -41,7 +49,9 @@ unsigned char wyz_signal;
 #if !defined AUTO_SPLIT || defined NO_PAL_MAP
 	#include "cpc/pal.h"
 #endif
-#include "cpc/spriteset_mappings.h"
+#ifndef CPC_DIRTY
+	#include "cpc/spriteset_mappings.h"
+#endif
 
 #include "wyz/efectos.h"
 #include "wyz/instrumentos.h"
@@ -103,7 +113,7 @@ unsigned char wyz_signal;
 #define SP_BULLETS_BASE 	(SP_ENEMS_BASE + MAX_ENEMS)
 #define SP_SWORD_BASE 		(SP_BULLETS_BASE + MAX_BULLETS)
 #define SP_COCOS_BASE 		(SP_SWORD_BASE + SWORD_SW_SPRITE_ON)
-#define SP_CUSTOM_BASE		(SP_COCOS_BASE + MAX_ENEMS)
+#define SP_CUSTOM_BASE		(SP_SWORD_BASE + SWORD_SW_SPRITE_ON)	// No cocos in v3.2: SW_SPRITES_ALL reserves no slots for them
 
 #ifdef MODE_1
 	// P_0 P_1 P_2 P_3
@@ -123,6 +133,7 @@ unsigned char wyz_signal;
 								|((BLACK_PEN&1)<<6)|((BLACK_PEN&1)<<7)
 #endif
 
+#ifndef CPC_DIRTY
 extern unsigned char trpixlutc [0];
 
 #asm
@@ -131,6 +142,7 @@ extern unsigned char trpixlutc [0];
 	._trpixlutc
 		BINARY "trpixlutc.bin"
 #endasm
+#endif
 
 #define BORDER(b) 				cpc_Border((b))
 
@@ -162,6 +174,10 @@ extern unsigned char trpixlutc [0];
 
 //#define USE_TWO_BUTTONS					// Alternate keyboard scheme for two-buttons games
 
+#ifdef CPC_CUSTOM_KEYS
+	// def_keys and def_keys_joy (same layout as below) are in cpc_keys.h
+	#include "cpc_keys.h"
+#else
 extern unsigned char def_keys [0];
 #asm
 	._def_keys
@@ -189,6 +205,7 @@ extern unsigned char def_keys_joy [0];
 		defw 0x4904, 0x4908, 0x4901, 0x4902, 0x4910, 0x4920
 		defw 0x4801, 0x4802, 0x4880, 0x4780, 0x4204, 0x4804
 #endasm
+#endif
 
 #define KEY_M 0x4440
 #define KEY_S 0x4710
@@ -234,6 +251,13 @@ typedef struct sprite {
 SPR sp_sw [SW_SPRITES_ALL] 					@ BASE_SPRITES;
 unsigned char *spr_next [SW_SPRITES_ALL] 	@ BASE_SPRITES + (SW_SPRITES_ALL)*16;
 
+#ifdef CPC_DIRTY
+	// No superbuffer: the dirty-cell renderer (cpc_dirty.h)
+	#define cpc_ShowTileMap(a)
+	unsigned char cd_rx, cd_ry, cd_sx, cd_sy;
+	#include "cpc_dirty.h"
+#endif
+
 #ifndef ENEMS_CELL_OFFSET
 	#define ENEMS_CELL_OFFSET 8
 #endif
@@ -277,7 +301,11 @@ void blackout (void) {
 			ld  a, b
 			ld  d, a
 			ld  e, 1
+		#ifdef CPC_SCREEN_80
+			ld  bc, 2000 - 1 			// 25 char rows of 80 bytes
+		#else
 			ld  bc, 0x5ff
+		#endif
 			ldir
 
 			add 8
@@ -336,6 +364,11 @@ void system_init (void) {
 			push bc
 			push ix
 			push iy 
+
+		#ifdef CPC_DIRTY
+				ld  hl, cd_intc 		// beam clock for cpcdirty (lib)
+				inc (hl)
+		#endif
 			
 			ld  a, (isr_c1)
 			inc a
@@ -413,6 +446,7 @@ void system_init (void) {
 
 	cpc_Border (0x54);
 	
+	#ifndef CPC_DIRTY
 	// Decompress LUT in place
 
 	//unpack ((unsigned int) (trpixlutc), BASE_LUT);
@@ -421,9 +455,10 @@ void system_init (void) {
 			ld  de, BASE_LUT
 			call depack
 	#endasm
+	#endif
 
 	// Make M! rotation luts
-	#if defined MODE_1 && !defined NO_MASKS
+	#if defined MODE_1 && !defined NO_MASKS && !defined CPC_DIRTY
 		cpc_MakeM1RotationLUTs ();
 	#endif
 
@@ -445,7 +480,9 @@ void system_init (void) {
 
 	// Set tweaked mode 
 	// (thanks Augusto Ruiz for the code & explanations!)
+	// (CPC_SCREEN_80: the standard 80 x 200 screen, CRTC untouched)
 	
+#ifndef CPC_SCREEN_80
 	#asm
 			; Horizontal chars (32), CRTC REG #1
 			ld    b, 0xbc
@@ -481,7 +518,9 @@ void system_init (void) {
 			ld    c, 24			; VALUE = 24
 			out   (c), c
 	#endasm
+#endif
 
+#ifndef CPC_DIRTY
 	// Sprite creation
 
 	// Player 
@@ -578,6 +617,7 @@ void system_init (void) {
 		#endasm
 	#endif		
 
+#endif
 	// Turn off all sprites
 
 	#asm
@@ -595,9 +635,52 @@ void system_init (void) {
 			add ix, de
 			djnz sp_sw_init_turnoff_loop
 	#endasm	
+
+	#ifdef CPC_DIRTY
+		// sp0 = sp1 = spr_empty, cox = coy = 0 for every sprite
+		#asm
+				ld  hl, BASE_SPRITES
+				ld  de, _spr_empty
+				ld  b, SW_SPRITES_ALL
+			.cd_spr_init_loop
+				ld  (hl), e
+				inc hl
+				ld  (hl), d
+				inc hl
+				ld  (hl), e
+				inc hl
+				ld  (hl), d
+				inc hl
+				inc hl
+				inc hl
+				ld  (hl), 0 		// cox
+				inc hl
+				ld  (hl), 0 		// coy
+				ld  a, l
+				add a, 9
+				ld  l, a
+				jr  nc, cd_spr_init_1
+				inc h
+			.cd_spr_init_1
+				djnz cd_spr_init_loop
+		#endasm
+		#ifdef BIG_SPRITES
+			// 16x32 player and enemies, drawn 16 lines above their box
+			for (gpit = 0; gpit <= MAX_ENEMS; gpit ++) {
+				sp_sw [gpit].coy = -16;
+			}
+		#endif
+		cd_init ();
+	#endif
+
+	#ifdef ENABLE_CUSTOM_SPRITES
+		// Your sprites live in sp_sw [SP_CUSTOM_BASE .. SP_CUSTOM_BASE + MAX_CUSTOM_SW_SPRITES - 1]
+		custom_sprites_create ();
+	#endif
 }
 
 void _tile_address (void) {
+#ifndef CPC_DIRTY
 	#asm
 			ld  a, (__y)
 
@@ -625,6 +708,7 @@ void _tile_address (void) {
 
 			; DE = buffer address
 	#endasm
+#endif
 }
 
 #ifdef USE_AUTO_TILE_SHADOWS
@@ -642,6 +726,24 @@ void _tile_address (void) {
 #endif
 
 void draw_coloured_tile (unsigned char x, unsigned char y, unsigned char t) {
+#ifdef CPC_DIRTY
+	#asm
+			ld  hl, 6
+			add hl, sp
+			ld  a, (hl)
+			ld  (__x), a
+			dec hl
+			dec hl
+			ld  a, (hl)
+			ld  (__y), a
+			dec hl
+			dec hl
+			ld  a, (hl)
+			ld  (__t), a
+		._draw_coloured_tile_do
+			jp  _cd_draw_tile
+	#endasm
+#else
 	//_x = x; _y = y; _t = t;
 	#asm
 			; Copy params for speed & size
@@ -996,6 +1098,7 @@ void draw_coloured_tile (unsigned char x, unsigned char y, unsigned char t) {
 			inc e
 			call cpc_UpdTileTable				
 	#endasm
+#endif
 }
 
 void set_map_tile (unsigned char x, unsigned char y, unsigned char t, unsigned char n) {
@@ -1058,6 +1161,9 @@ void set_map_tile (unsigned char x, unsigned char y, unsigned char t, unsigned c
 }
 
 void invalidate_viewport (void) {
+#ifdef CPC_DIRTY
+	cd_invalidate_viewport ();
+#else
 	#asm
 			ld  B, VIEWPORT_Y
 			ld  C, VIEWPORT_X
@@ -1065,9 +1171,46 @@ void invalidate_viewport (void) {
 			ld  E, VIEWPORT_X+29
 			call cpc_InvalidateRect
 	#endasm
+#endif
 }
 
+#ifndef DIGIT_BASE
+	#define DIGIT_BASE 16 	// character of '0' (16 with the ASCII-32 font)
+#endif
+
 void draw_2_digits (unsigned char x, unsigned char y, unsigned char value) {
+#ifdef CPC_DIRTY
+	#asm
+			ld  hl, 6
+			add hl, sp
+			ld  a, (hl)
+			ld  (__x), a
+			dec hl
+			dec hl
+			ld  a, (hl)
+			ld  (__y), a
+			dec hl
+			dec hl
+			ld  a, (hl)
+		.draw_2_digits_shortcut
+			ld  d, 0
+			ld  e, a
+			ld  hl, 10
+			call l_div_u 	// HL = division, DE = rest
+			ld  a, e
+			add DIGIT_BASE
+			ld  (__n), a 	// _n = units
+			ld  a, l
+			add DIGIT_BASE
+			ld  (__t), a 	// _t = tens
+			call _cd_put_char
+			ld  hl, __x
+			inc (hl)
+			ld  a, (__n)
+			ld  (__t), a
+			call _cd_put_char
+	#endasm
+#else
 	#asm
 			ld  hl, 6
 			add hl, sp
@@ -1112,9 +1255,18 @@ void draw_2_digits (unsigned char x, unsigned char y, unsigned char value) {
 			inc e
 			call cpc_UpdTileTable
 	#endasm
+#endif
 }
 
 void draw_text (unsigned char x, unsigned char y, char *s) {
+#ifdef CPC_DIRTY
+	_x = x; _y = y; gp_gen = (unsigned char *) s;
+	while (*gp_gen) {
+		_t = *gp_gen - 32;
+		cd_char ();
+		_x ++; gp_gen ++;
+	}
+#else
 	#asm
 			ld  hl, 6
 			add hl, sp
@@ -1150,6 +1302,11 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 			jr  z, print_str_inv 
 			
 			inc hl
+
+		#ifdef CPC_TEXT_NEWLINE
+				cp  0x25 			; '%' = new line, as in ZX
+				jr  z, draw_text_nl
+		#endif
 			
 			sub 32
 			ld  (de), a
@@ -1163,12 +1320,29 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 
 			jr  draw_text_loop
 
+		#ifdef CPC_TEXT_NEWLINE
+			.draw_text_nl
+				push hl
+				call print_str_inv 	; Invalidate this line
+				pop hl
+
+				ld  a, (__t)
+				ld  (__x), a
+				ld  a, (__y)
+				inc a
+				ld  (__y), a
+				jr  draw_text_pre_loop
+		#endif
+
 		#if defined ACTIVATE_SCRIPTING && defined TEXT_X
 			.draw_line_of_text
 				;; Entry point called from msc4i
 				;; HL should point to string.
 				ld  a, TEXT_X
 				ld  (__x), a
+			#ifdef CPC_TEXT_NEWLINE
+					ld  (__t), a 		; Back here after a '%'
+			#endif
 				ld  a, TEXT_Y
 				ld  (__y), a
 				jr  draw_text_pre_loop
@@ -1177,6 +1351,12 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 		.print_str_inv
 
 			; Invalidate cells based upon strlen.
+		#ifdef CPC_TEXT_NEWLINE
+				ld  a, (__n)
+				or  a
+				ret z 				; Empty line (text ending in '%')
+		#endif
+
 			ld  a, (__y)
 			ld  b, a
 			ld  d, a
@@ -1190,6 +1370,7 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 	
 
 	#endasm
+#endif
 }
 
 void pad_read (void) {
@@ -1256,7 +1437,89 @@ void espera_activa (int espera) {
 }
 
 void cortina () {
-	// Write somethimg :-/
+	#if defined MODE_0 && defined CPC_CORTINA
+		// As the ZX one: the pixels slide out of each pair of bytes (8 ZX pixels
+		// wide), left and right in alternate 256 byte bands, black coming in.
+		// Only the visible part of each 2K block (blackout's 0x600 bytes).
+		rda = BLACK_COLOUR_BYTE;
+		#asm
+				ld  a, (_rda)
+				and 0xaa
+				ld  d, a 					// D = black, left pixel
+				ld  a, (_rda)
+				and 0x55
+				ld  e, a 					// E = black, right pixel
+
+				ld  a, 4 					// 4 pixels per pair of bytes
+			.cortina_pass
+				push af
+				ld  hl, 0xc000
+
+			.cortina_block
+				push hl
+				ld  b, 3 					// 0x600 = 3 x (256 left + 256 right)
+
+			.cortina_band
+				push bc
+
+				ld  b, 128
+			.cortina_left
+				inc hl
+				ld  a, (hl)
+				rrca
+				and 0x55
+				dec hl
+				ld  c, a 					// C = 2nd byte's left pixel, to the right
+				ld  a, (hl)
+				add a, a
+				and 0xaa
+				or  c
+				ld  (hl), a
+				inc hl
+				ld  a, (hl)
+				add a, a
+				and 0xaa
+				or  e
+				ld  (hl), a
+				inc hl
+				djnz cortina_left
+
+				ld  b, 128
+			.cortina_right
+				ld  a, (hl)
+				add a, a
+				and 0xaa
+				ld  c, a 					// C = 1st byte's right pixel, to the left
+				ld  a, (hl)
+				rrca
+				and 0x55
+				or  d
+				ld  (hl), a
+				inc hl
+				ld  a, (hl)
+				rrca
+				and 0x55
+				or  c
+				ld  (hl), a
+				inc hl
+				djnz cortina_right
+
+				pop bc
+				djnz cortina_band
+
+				pop hl
+				ld  a, h
+				add 8
+				ld  h, a
+				jr  nc, cortina_block
+
+				pop af
+				dec a
+				jr  nz, cortina_pass
+		#endasm
+	#else
+		// Write somethimg :-/
+	#endif
 }
 
 void step () {
@@ -1264,13 +1527,28 @@ void step () {
 }
 
 void unpack_screen (void) {
+#ifdef CPC_DIRTY
+	#asm
+			jp  _cd_unpack_screen 		// HL = source
+	#endasm
+#else
 	#asm
 			ld  de, BASE_SUPERBUFF
 			call depack 
 	#endasm 
+#endif
 }
 
-void draw_rectangle (void) {	
+void draw_rectangle (void) {
+#ifdef CPC_DIRTY
+	// (cd_char uses rda, rdb: keep _x, _y elsewhere)
+	cd_sx = _x; cd_sy = _y;
+	for (cd_ry = cd_sy; cd_ry <= _y2; cd_ry ++) for (cd_rx = cd_sx; cd_rx <= _x2; cd_rx ++) {
+		_x = cd_rx; _y = cd_ry; _t = 0;
+		cd_char ();
+	}
+	_x = cd_sx; _y = cd_sy;
+#else	
 	#asm
 			call __tile_address		// DE = buffer address
 
@@ -1325,6 +1603,7 @@ void draw_rectangle (void) {
 
 			call cpc_InvalidateRect
 	#endasm
+#endif
 }
 
 void render_this_enemy (void) {
@@ -1468,11 +1747,15 @@ void render_all_sprites (void) {
 			bspr_it ++;
 		}
 	#endif
+
+	#ifdef ENABLE_CUSTOM_SPRITES
+		custom_sprites_render ();
+	#endif
 }
 
 void saca_a_todo_el_mundo_de_aqui (void) {
 	#asm
-			ld  de, 15
+			ld  de, 15 			// (16 bytes a sprite: one inc hl below)
 			ld  b, SW_SPRITES_ALL
 			ld  hl, BASE_SPRITES
 		.clear_sprites_loop
@@ -1486,6 +1769,10 @@ void saca_a_todo_el_mundo_de_aqui (void) {
 	#endasm
 
 	// Old version is crap
+
+	#ifdef ENABLE_CUSTOM_SPRITES
+		custom_sprites_hide ();
+	#endif
 }
 
 // cpc_UpdateNow () - Updates the screen.
@@ -1493,7 +1780,14 @@ void saca_a_todo_el_mundo_de_aqui (void) {
 // SPR struct is 16 bytes wide. So iteration is simple
 // if you write your code by hand ... 
 
+#ifdef CPC_CUSTOM_SPRITES_POST
+	void cpc_custom_sprites_post (void); 	// In custom code, see config.h
+#endif
+
 void cpc_UpdateNow (unsigned char sprites) {
+#ifdef CPC_DIRTY
+	cd_update (sprites);
+#else
 	
 	if (sprites) {
 		#asm
@@ -1606,6 +1900,10 @@ void cpc_UpdateNow (unsigned char sprites) {
 
 			._cpc_screen_update_done
 		#endasm
+
+		#ifdef CPC_CUSTOM_SPRITES_POST
+			cpc_custom_sprites_post ();
+		#endif
 	}
 
 	#ifdef MIN_FAPS_PER_FRAME
@@ -1650,6 +1948,7 @@ void cpc_UpdateNow (unsigned char sprites) {
 			call cpc_ShowTouchedTiles
 			call cpc_ResetTouchedTiles
 	#endasm
+#endif
 }
 
 void __FASTCALL__ cpc_HardPause (unsigned char n) {
@@ -1704,6 +2003,7 @@ void __FASTCALL__ enems_en_an_calc (unsigned char n) {
 			add hl, de 			// HL ->en_an_base_frame [enit]
 			ld  (hl), a 		// en_an_base_frame [enit] = (n << 1) + ENEMS_OFFSET
 
+		#ifndef CPC_DIRTY
 			// sp_sw struct is 16 bytes wide. This is easy
 			// 0   2   4      6   7   8  9  10 11 12      14
 			// sp0 sp1 coord0 cox coy cx cy ox oy invfunc updfunc
@@ -1747,6 +2047,7 @@ void __FASTCALL__ enems_en_an_calc (unsigned char n) {
 			ld  (ix + 14), e 
 			ld  (ix + 15), d 	// Write 16 bits			
 		
+		#endif
 			jp _enems_calc_frame
 	#endasm
 }

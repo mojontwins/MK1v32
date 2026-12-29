@@ -23,7 +23,6 @@ pantallas.h
 cpc.h
 speccy.h
 zx0.h
-sfx_player.h
 speccy/sfx_player.h
 wyz/wyz_player.h
 system/cpc_TrPixLutM0.asm

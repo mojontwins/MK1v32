@@ -86,3 +86,7 @@ En los emuladores headless:
 
 - Jugar los 25 niveles con el movimiento nuevo: puede que alguno sea más fácil; ninguno debería quedar imposible.
 - Los gráficos definitivos.
+
+## Motor
+
+Nanako usa el motor exp (`exp/src`): sus archivos de motor son una copia exacta de los de `exp/src/dev`, sin bloques propios (`exp/check_engine.py nanako`). Sus pantallas están en `dev/custom_screens.h`, con `CUSTOM_SCREENS`, y los efectos del beeper en `dev/speccy/sfx.h`, como en el esqueleto. La cortina de CPC (`CPC_CORTINA`) queda apagada, como antes.

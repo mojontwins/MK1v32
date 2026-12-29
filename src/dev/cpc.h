@@ -1151,8 +1151,10 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 			
 			inc hl
 
-			cp  0x25 			; '%' = new line, as in ZX
-			jr  z, draw_text_nl
+		#ifdef CPC_TEXT_NEWLINE
+				cp  0x25 			; '%' = new line, as in ZX
+				jr  z, draw_text_nl
+		#endif
 			
 			sub 32
 			ld  (de), a
@@ -1166,17 +1168,19 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 
 			jr  draw_text_loop
 
-		.draw_text_nl
-			push hl
-			call print_str_inv 	; Invalidate this line
-			pop hl
+		#ifdef CPC_TEXT_NEWLINE
+			.draw_text_nl
+				push hl
+				call print_str_inv 	; Invalidate this line
+				pop hl
 
-			ld  a, (__t)
-			ld  (__x), a
-			ld  a, (__y)
-			inc a
-			ld  (__y), a
-			jr  draw_text_pre_loop
+				ld  a, (__t)
+				ld  (__x), a
+				ld  a, (__y)
+				inc a
+				ld  (__y), a
+				jr  draw_text_pre_loop
+		#endif
 
 		#if defined ACTIVATE_SCRIPTING && defined TEXT_X
 			.draw_line_of_text
@@ -1184,7 +1188,9 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 				;; HL should point to string.
 				ld  a, TEXT_X
 				ld  (__x), a
-				ld  (__t), a 		; Back here after a '%'
+			#ifdef CPC_TEXT_NEWLINE
+					ld  (__t), a 		; Back here after a '%'
+			#endif
 				ld  a, TEXT_Y
 				ld  (__y), a
 				jr  draw_text_pre_loop
@@ -1193,9 +1199,11 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 		.print_str_inv
 
 			; Invalidate cells based upon strlen.
-			ld  a, (__n)
-			or  a
-			ret z 				; Empty line (text ending in '%')
+		#ifdef CPC_TEXT_NEWLINE
+				ld  a, (__n)
+				or  a
+				ret z 				; Empty line (text ending in '%')
+		#endif
 
 			ld  a, (__y)
 			ld  b, a
@@ -1276,7 +1284,7 @@ void espera_activa (int espera) {
 }
 
 void cortina () {
-	#ifdef MODE_0
+	#if defined MODE_0 && defined CPC_CORTINA
 		// As the ZX one: the pixels slide out of each pair of bytes (8 ZX pixels
 		// wide), left and right in alternate 256 byte bands, black coming in.
 		// Only the visible part of each 2K block (blackout's 0x600 bytes).

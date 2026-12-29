@@ -176,18 +176,28 @@ unsigned char collide_enem (void) {
 			ret c
 
 			// _en_y + 12 >= gpy or _en_y + 16 >= gpy
+			// (PLAYER_VSTRETCH_FG: the player's box goes that much higher)
 			ld  a, (_gpy)
 			ld  c, a
 			ld  a, (__en_y)
+		#ifdef PLAYER_VSTRETCH_FG
+			add BOUNDING_SIZE + PLAYER_VSTRETCH_FG
+		#else
 			add BOUNDING_SIZE
+		#endif
 			cp  c
 			ret c
 
 			// _en_y <= gpy + 12; gpy + 12 >= _en_y
+			// (ENEMS_VSTRETCH_FG: the enemy's box goes that much higher)
 			ld  a, (__en_y)
 			ld  c, a
 			ld  a, (_gpy)
+		#ifdef ENEMS_VSTRETCH_FG
+			add BOUNDING_SIZE + ENEMS_VSTRETCH_FG
+		#else
 			add BOUNDING_SIZE
+		#endif
 			cp  c
 			ret c
 
@@ -615,6 +625,42 @@ unsigned char cm_two_points (void) {
 	#endasm
 }
 
+#ifdef PLAYER_VSTRETCH_BG
+	// A tall player (VSTRETCH) can touch 3 rows of tiles: or the middle one,
+	// (gpy + 4) >> 4 at cx1, into at1.
+	void cm_mid_point (void) {
+		#asm
+				ld  a, (_cx1)
+				cp  15
+				ret nc
+				ld  a, (_gpy)
+				add 4
+				srl a
+				srl a
+				srl a
+				srl a
+				cp  10
+				ret nc
+				ld  b, a
+				sla a
+				sla a
+				sla a
+				sla a
+				sub b
+				ld  b, a
+				ld  a, (_cx1)
+				add b
+				ld  e, a
+				ld  d, 0
+				ld  hl, _map_attr
+				add hl, de
+				ld  a, (_at1)
+				or  (hl)
+				ld  (_at1), a
+		#endasm
+	}
+#endif
+
 #if !defined DEACTIVATE_KEYS || defined PLAYER_PUSH_BOXES
 	void check_lock_or_box_horz (void) {
 		#ifdef FIRE_TO_USE_KEY
@@ -776,8 +822,9 @@ void move (void) {
 	#endif
 
 	#ifdef PLAYER_CUSTOM_MOVE
-		// The whole player engine is yours (custom.h): move player.x, y, vx,
-		// vy, update gpx, gpy, player.possee and set player.next_frame.
+		// Physics and collision replaced by player_custom_move () (custom.h):
+		// it moves player.x, y, vx, vy, updates gpx, gpy, player.possee and
+		// sets player.next_frame. The Ramiro ports: addons/ramiro.h.
 		player_custom_move ();
 	#else
 
@@ -1037,6 +1084,9 @@ void move (void) {
 					#if defined PLAYER_CAN_FIRE || defined JUMP_ON_UP_ONLY
 						and sp_UP
 						jr  nz, m_jump_start_done
+					#elif defined PLAYER_JUMP_FIRE_ONLY
+						and sp_FIRE
+						jr  nz, m_jump_start_done
 					#else
 						and #(sp_UP | sp_FIRE)
 						cp  #(sp_UP | sp_FIRE)
@@ -1069,6 +1119,9 @@ void move (void) {
 					ld  a, (_pad0)
 					#if defined PLAYER_CAN_FIRE || defined JUMP_ON_UP_ONLY
 						and sp_UP
+						jr  nz, m_jump_perform_not_pressing
+					#elif defined PLAYER_JUMP_FIRE_ONLY
+						and sp_FIRE
 						jr  nz, m_jump_perform_not_pressing
 					#else
 						and #(sp_UP | sp_FIRE)
@@ -1394,10 +1447,17 @@ void move (void) {
 
 		.m_vert_coll_up
 
-			// Collide up
+			// Collide up (PLAYER_VSTRETCH_BG: the head is that much higher)
 
 			ld  a, (_gpy) 
+		#ifdef PLAYER_VSTRETCH_BG
+			sub PLAYER_VSTRETCH_BG - 4
+			jr  nc, m_vert_coll_up_vs
+			xor a 						// head above the screen: row 0
+		.m_vert_coll_up_vs
+		#else
 			add 4 
+		#endif
 			srl a 
 			srl a 
 			srl a 
@@ -1441,8 +1501,17 @@ void move (void) {
 			ld  (_player + 8), hl 	// player.vy
 
 			ld  a, (_gpy)
+		#ifdef PLAYER_VSTRETCH_BG
+			sub PLAYER_VSTRETCH_BG - 4
+			jr  nc, m_vert_coll_up_vs2
+			xor a
+		.m_vert_coll_up_vs2
+			and 0xf0
+			add 12 + PLAYER_VSTRETCH_BG
+		#else
 			and 0xf0
 			add 12 
+		#endif
 			ld  (_gpy), a 
 			call Ashl16_HL
 			ld  (_player + 2), HL 
@@ -1719,9 +1788,17 @@ void move (void) {
 		.m_horz_coll_do
 
 			// _y = (gpy + 4) >> 4; _y2 = (gpy + 15) >> 4;
+			// (PLAYER_VSTRETCH_BG: _y = the head, (gpy + 4) >> 4 checked as well)
 			ld  a, (_gpy)
 			ld  c, a
+		#ifdef PLAYER_VSTRETCH_BG
+			sub PLAYER_VSTRETCH_BG - 4
+			jr  nc, m_horz_vs_y
+			xor a
+		.m_horz_vs_y
+		#else
 			add 4
+		#endif
 			srl a 
 			srl a 
 			srl a 
@@ -1754,6 +1831,9 @@ void move (void) {
 			ld  (_cx2), a
 
 			call _cm_two_points 
+		#ifdef PLAYER_VSTRETCH_BG
+			call _cm_mid_point
+		#endif
 
 			// (at1 & 8) || (at2 & 8)
 			ld  a, (_at1)
@@ -1814,6 +1894,9 @@ void move (void) {
 			ld  (_cx2), a
 
 			call _cm_two_points
+		#ifdef PLAYER_VSTRETCH_BG
+			call _cm_mid_point
+		#endif
 
 			ld  a, (_at1)
 			and 8 
@@ -1973,6 +2056,8 @@ void move (void) {
 		#endasm
 	#endif
 
+	#endif
+
 	// =================================================
 	//                       Extras
 	// =================================================
@@ -2020,127 +2105,161 @@ void move (void) {
 	//                       Select frame
 	// =================================================
 
-	#ifdef PLAYER_CUSTOM_FRAME
-		player.frame = player_custom_frame ();
+	// With PLAYER_CUSTOM_MOVE, player_custom_move () sets player.next_frame,
+	// unless the frame comes from player_custom_frame ().
+	#if !defined PLAYER_CUSTOM_MOVE || defined PLAYER_CUSTOM_FRAME
+		#ifdef PLAYER_CUSTOM_FRAME
+			player.frame = player_custom_frame ();
 
-	#elif defined PLAYER_MOGGY_STYLE
-		/*
-		player.frame = player.facing;
-		if (thrusting) player.frame += (((rdi ? gpx : gpy) >> 3) & 1); 
-		*/
-		#asm
-				ld  c, 0
+		#elif defined PLAYER_MOGGY_STYLE
+			/*
+			player.frame = player.facing;
+			if (thrusting) player.frame += (((rdi ? gpx : gpy) >> 3) & 1); 
+			*/
+			#asm
+					ld  c, 0
 
-				ld  a, (_thrusting)
-				or  a 
-				jr  z, m_frame_set
+					ld  a, (_thrusting)
+					or  a 
+					jr  z, m_frame_set
 
-				ld  a, (_rdi)
-				or  a 
+					ld  a, (_rdi)
+					or  a 
 
-				ld  a, (_gpx)
-				jr  nz, m_frame_thrust_set
-				ld  a, (_gpy)
+					ld  a, (_gpx)
+					jr  nz, m_frame_thrust_set
+					ld  a, (_gpy)
 
-			.m_frame_thrust_set
-				srl a 
-				srl a 
-				srl a 
-				and 1 
-				ld  c, a
+				.m_frame_thrust_set
+					srl a 
+					srl a 
+					srl a 
+					and 1 
+					ld  c, a
 				
-			.m_frame_set
-				ld  a, (_player + 22)		// player.facing
-				add c
-				ld  (_player + 20), a 		// player.frame
-		#endasm
+				.m_frame_set
+					ld  a, (_player + 22)		// player.facing
+					add c
+					ld  (_player + 20), a 		// player.frame
+			#endasm
 
-	#else
+		#else
 			
-		#asm
-				ld  c, 3 
+			#asm
+					ld  c, 3 
 				
-				// if player.possee == 0 && player.gotten == 0
-				ld  a, (_player + 26) 		// player.possee 
-				ld  b, a 
-				ld  a, (_player + 25) 		// player.gotten 
-				or  b
-				jr  z, m_frame_set
+					// if player.possee == 0 && player.gotten == 0
+					ld  a, (_player + 26) 		// player.possee 
+					ld  b, a 
+					ld  a, (_player + 25) 		// player.gotten 
+					or  b
+					jr  z, m_frame_set
 
-			.m_frame_on_something
+				.m_frame_on_something
 
-				ld  a, (_thrusting)
-				or  a 
-				jr  z, m_frame_still 		// Not thrusting -> still
+					ld  a, (_thrusting)
+					or  a 
+					jr  z, m_frame_still 		// Not thrusting -> still
 
-				ld  hl, (_player + 6) 		// player.vx
-				ld  a, h 
-				or  l 
-				jr  z, m_frame_still 		// Not moving -> still
+					ld  hl, (_player + 6) 		// player.vx
+					ld  a, h 
+					or  l 
+					jr  z, m_frame_still 		// Not moving -> still
 
-				ld  a, (_gpx)
-				srl a 
-				srl a 
-				srl a 
+					ld  a, (_gpx)
+					srl a 
+					srl a 
+					srl a 
 
-			#ifdef PLAYER_ALTERNATE_ANIMATION
-					// de / hl, module in de 
-					ld  d, 0 
-					ld  e, a 
-					ld  hl, 3 
-					call l_div_u
-					ld  c, e 				// (_gpx >> 3) % 3
-			#else
-					and 3 
-					ld  h, 0 
-					ld  l, a 
-					ld  de, _player_walk_cycle 
+				#ifdef PLAYER_ALTERNATE_ANIMATION
+						// de / hl, module in de 
+						ld  d, 0 
+						ld  e, a 
+						ld  hl, 3 
+						call l_div_u
+						ld  c, e 				// (_gpx >> 3) % 3
+				#else
+						and 3 
+						ld  h, 0 
+						ld  l, a 
+						ld  de, _player_walk_cycle 
+						add hl, de 
+						ld  c, (hl)
+				#endif
+					jr  m_frame_set
+
+				.m_frame_still
+
+				#ifdef PLAYER_ALTERNATE_ANIMATION
+					ld  c, 0
+				#else
+					ld  c, 1
+				#endif
+
+				.m_frame_set
+					ld  a, (_player + 22) 		// player.facing
+					add c
+					ld  (_player + 20), a 		// flayer.frame
+			#endasm 
+		#endif
+
+		#ifdef PLAYER_CUSTOM_FRAME_PTR
+			// custom.h sets player.next_frame (any frame, a flip buffer...)
+			player_custom_frame_ptr ();
+		#else
+			//player.next_frame = sprite_cells [player.frame];
+			#asm
+					ld  hl, (_player + 20) 		// player.frame 
+					ld  h, 0
+					add hl, hl 
+					ld  de, _sprite_cells 
 					add hl, de 
-					ld  c, (hl)
-			#endif
-				jr  m_frame_set
-
-			.m_frame_still
-
-			#ifdef PLAYER_ALTERNATE_ANIMATION
-				ld  c, 0
-			#else
-				ld  c, 1
-			#endif
-
-			.m_frame_set
-				ld  a, (_player + 22) 		// player.facing
-				add c
-				ld  (_player + 20), a 		// flayer.frame
-		#endasm 
-	#endif
-
-	//player.next_frame = sprite_cells [player.frame];
-	#asm
-			ld  hl, (_player + 20) 		// player.frame 
-			ld  h, 0
-			add hl, hl 
-			ld  de, _sprite_cells 
-			add hl, de 
-			ld  a, (hl) 
-			inc hl 
-			ld  h, (hl)
-			ld  l, a 
-			ld  (_player + 17), hl 		// player.next_frame
-	#endasm
+					ld  a, (hl) 
+					inc hl 
+					ld  h, (hl)
+					ld  l, a 
+					ld  (_player + 17), hl 		// player.next_frame
+			#endasm
+		#endif
 	#endif
 }
 
 void shl_player_coords (void) {
-	#asm
-			ld  a, (_gpx)
-			call Ashl16_HL
-			ld  (_player), hl
+	#ifdef PLAYER_CUSTOM_MOVE
+		// msc4 calls this after every script run. Only rewrite player.x / y
+		// if gpx / gpy actually changed, so running a script (e.g. pressing
+		// the action key) does not drop the sub-pixel part of the position.
+		#asm
+				ld  hl, (_player)
+				call HLshr6_A
+				ld  c, a
+				ld  a, (_gpx)
+				cp  c
+				jr  z, shl_player_coords_x_done
+				call Ashl16_HL
+				ld  (_player), hl
+			.shl_player_coords_x_done
 
-			ld  a, (_gpy)
-			call Ashl16_HL
-			ld  (_player + 2), hl
-	#endasm
+				ld  hl, (_player + 2)
+				call HLshr6_A
+				ld  c, a
+				ld  a, (_gpy)
+				cp  c
+				ret z
+				call Ashl16_HL
+				ld  (_player + 2), hl
+		#endasm
+	#else
+		#asm
+				ld  a, (_gpx)
+				call Ashl16_HL
+				ld  (_player), hl
+
+				ld  a, (_gpy)
+				call Ashl16_HL
+				ld  (_player + 2), hl
+		#endasm
+	#endif
 }
 
 void init_player_values (void) {
@@ -2441,270 +2560,275 @@ void draw_scr_background (void) {
 		#endif
 	#endasm
 
-	#ifdef RLE_MAP
-		#asm
-			._draw_scr_get_scr_address
-				// Full 16 bits calculation
-				ld  hl, (_n_pant)
-				ld  h, 0
-				add hl, hl
-				ld  de, _mapa
-
-				add hl, de 		; HL = map + (n_pant << 1)
-				ld  e, (hl)
-				inc hl
-				ld  d, (hl) 	; DE = index
-				ld  hl, _mapa
-				add hl, de      ; HL = map + index
-				ld  (_gp_gen), hl		
-		#endasm
-	#elif defined UNPACKED_MAP
-		gp_gen = mapa + (n_pant * 150);
+	#ifdef ENABLE_CUSTOM_MAP_RENDERER
+		custom_draw_scr_background ();
 	#else
-		gp_gen = mapa + (n_pant * 75);
-	#endif
 
-	#ifdef UNPACKED_MAP
-		// UNPACKED map, every byte represents one tile.
-		
-		for (gpit = 0; gpit < 150; gpit ++) {
-			rdd = *gp_gen ++;
-			#if defined(USE_COINS) && defined(COINS_DEACTIVABLE)
-				if (rdd == COIN_TILE && 0 == scenery_info.show_coins) rdd = COIN_TILE_DEACT_SUBS;
-			#endif
-			map_attr [rdi] = comportamiento_tiles [rdd];
-			map_buff [rdi] = rdd;
-			draw_coloured_tile (VIEWPORT_X + rdx, VIEWPORT_Y + rdy, rdd);
-			rdi ++;
-			rdx += 2;
-			if (rdx == 30) {
-				rdx = 0;
-				rdy += 2;
+		#ifdef RLE_MAP
+			#asm
+				._draw_scr_get_scr_address
+					// Full 16 bits calculation
+					ld  hl, (_n_pant)
+					ld  h, 0
+					add hl, hl
+					ld  de, _mapa
+
+					add hl, de 		; HL = map + (n_pant << 1)
+					ld  e, (hl)
+					inc hl
+					ld  d, (hl) 	; DE = index
+					ld  hl, _mapa
+					add hl, de      ; HL = map + index
+					ld  (_gp_gen), hl		
+			#endasm
+		#elif defined UNPACKED_MAP
+			gp_gen = mapa + (n_pant * 150);
+		#else
+			gp_gen = mapa + (n_pant * 75);
+		#endif
+
+		#ifdef UNPACKED_MAP
+			// UNPACKED map, every byte represents one tile.
+			
+			for (gpit = 0; gpit < 150; gpit ++) {
+				rdd = *gp_gen ++;
+				#if defined(USE_COINS) && defined(COINS_DEACTIVABLE)
+					if (rdd == COIN_TILE && 0 == scenery_info.show_coins) rdd = COIN_TILE_DEACT_SUBS;
+				#endif
+				map_attr [rdi] = comportamiento_tiles [rdd];
+				map_buff [rdi] = rdd;
+				draw_coloured_tile (VIEWPORT_X + rdx, VIEWPORT_Y + rdy, rdd);
+				rdi ++;
+				rdx += 2;
+				if (rdx == 30) {
+					rdx = 0;
+					rdy += 2;
+				}
 			}
-		}
-	#elif defined RLE_MAP
-		// RLE'd map, inserted as an insert from a future age
+		#elif defined RLE_MAP
+			// RLE'd map, inserted as an insert from a future age
 
-		#asm
-			._draw_scr_rle
-				
-			._draw_scr_loop
-				ld  a, (_rdi)
-				cp  150
-				jr  z, _draw_scr_loop_done
+			#asm
+				._draw_scr_rle
+					
+				._draw_scr_loop
+					ld  a, (_rdi)
+					cp  150
+					jr  z, _draw_scr_loop_done
 
-				ld  hl, (_gp_gen)
-				ld  a, (hl)
-				inc hl
-				ld  (_gp_gen), hl
-				
-				ld  (_rdn), a
+					ld  hl, (_gp_gen)
+					ld  a, (hl)
+					inc hl
+					ld  (_gp_gen), hl
+					
+					ld  (_rdn), a
 
-			#if RLE_MAP == 44
-				and 0x0f
-			#elif RLE_MAP == 53
-				and 0x1f
-			#else
-				and 0x3f
-			#endif			
+				#if RLE_MAP == 44
+					and 0x0f
+				#elif RLE_MAP == 53
+					and 0x1f
+				#else
+					and 0x3f
+				#endif			
 
-			#ifdef MAPPED_TILESETS
-				ld  hl, (_tileset_mappings)
-				add a, l
-				ld  l, a
-				jr  nc, dsl_noinc
-				inc h
-			.dsl_noinc
-				ld  a, (hl)
-			#endif
-
-				ld  (_rdc), a
-
-			._draw_scr_advance_loop
-				ld  a, (_rdn)
-			#if RLE_MAP == 44
-				cp  0x10
-			#elif RLE_MAP == 53			
-				cp  0x20
-			#else
-				cp  0x40
-			#endif
-
-				jr  c, _draw_scr_advance_loop_done
-
-			#if RLE_MAP == 44
-				sub 0x10
-			#elif RLE_MAP == 53
-				sub 0x20
-			#else
-				sub 0x40
-			#endif
-				ld  (_rdn), a
-
-				call _advance_worm
-
-				// That's it!
-
-				jr _draw_scr_advance_loop
-
-			._draw_scr_advance_loop_done
-				call _advance_worm
-
-				jr _draw_scr_loop
-
-				#ifndef NO_ALT_BG
-					.no_alt_bg_subst
-						or  a
-						ret  nz
-
-						call _rand
-						ld  a, l
-						and 15
-						cp  2
-						jr  nc, draw_scr_alt_no
-
-						ld  a, HOTSPOTS_FIRST_TILE + 3
-						ret
-
-					.draw_scr_alt_no
-						xor a
-						ret
+				#ifdef MAPPED_TILESETS
+					ld  hl, (_tileset_mappings)
+					add a, l
+					ld  l, a
+					jr  nc, dsl_noinc
+					inc h
+				.dsl_noinc
+					ld  a, (hl)
 				#endif
 
-			._advance_worm
-				ld  a, (_rdc)
+					ld  (_rdc), a
+
+				._draw_scr_advance_loop
+					ld  a, (_rdn)
+				#if RLE_MAP == 44
+					cp  0x10
+				#elif RLE_MAP == 53			
+					cp  0x20
+				#else
+					cp  0x40
+				#endif
+
+					jr  c, _draw_scr_advance_loop_done
+
+				#if RLE_MAP == 44
+					sub 0x10
+				#elif RLE_MAP == 53
+					sub 0x20
+				#else
+					sub 0x40
+				#endif
+					ld  (_rdn), a
+
+					call _advance_worm
+
+					// That's it!
+
+					jr _draw_scr_advance_loop
+
+				._draw_scr_advance_loop_done
+					call _advance_worm
+
+					jr _draw_scr_loop
+
+					#ifndef NO_ALT_BG
+						.no_alt_bg_subst
+							or  a
+							ret  nz
+
+							call _rand
+							ld  a, l
+							and 15
+							cp  2
+							jr  nc, draw_scr_alt_no
+
+							ld  a, HOTSPOTS_FIRST_TILE + 3
+							ret
+
+						.draw_scr_alt_no
+							xor a
+							ret
+					#endif
+
+				._advance_worm
+					ld  a, (_rdc)
+
+				#ifdef CUSTOM_RENDERER
+					// Only store it: map_buff [rdi ++] = tile. The screen is
+					// drawn once it is all decoded (below).
+					ld  hl, _rdi
+					ld  c, (hl)
+					inc (hl)
+					ld  b, 0
+					ld  hl, _map_buff
+					add hl, bc
+					ld  (hl), a
+					ret
+				#else
+					#ifndef NO_ALT_BG
+						call no_alt_bg_subst
+					#endif
+
+					ld  (__n), a
+					call _draw_and_advance
+					ret
+				#endif
+
+				._draw_scr_loop_done
+			#endasm		
 
 			#ifdef CUSTOM_RENDERER
-				// Only store it: map_buff [rdi ++] = tile. The screen is
-				// drawn once it is all decoded (below).
-				ld  hl, _rdi
-				ld  c, (hl)
-				inc (hl)
-				ld  b, 0
-				ld  hl, _map_buff
-				add hl, bc
-				ld  (hl), a
-				ret
-			#else
-				#ifndef NO_ALT_BG
-					call no_alt_bg_subst
-				#endif
-
-				ld  (__n), a
-				call _draw_and_advance
-				ret
+				// map_buff has the whole screen (tiles after MAPPED_TILESETS).
+				// custom_renderer () (custom.h) gets each tile in _t, in order,
+				// with rdi its index (0-149, rdx / rdy its char coordinates in
+				// the viewport); it may change _t, and map_buff: the tiles
+				// before rdi are final, the ones after are still the decoded
+				// ones. The tile drawn (and its behaviour) is _t.
+				rdx = rdy = rdi = 0;
+				while (rdi < 150) {
+					_t = map_buff [rdi];
+					custom_renderer ();
+					_n = _t;
+					draw_and_advance ();
+				}
 			#endif
+		#else
+			// PACKED map, every byte packs two tiles.
 
-			._draw_scr_loop_done
-		#endasm		
+			#asm
+					xor a
+					ld  (_rdi), a
+					ld  (_gpit), a
 
-		#ifdef CUSTOM_RENDERER
-			// map_buff has the whole screen (tiles after MAPPED_TILESETS).
-			// custom_renderer () (custom.h) gets each tile in _t, in order,
-			// with rdi its index (0-149, rdx / rdy its char coordinates in
-			// the viewport); it may change _t, and map_buff: the tiles
-			// before rdi are final, the ones after are still the decoded
-			// ones. The tile drawn (and its behaviour) is _t.
-			rdx = rdy = rdi = 0;
-			while (rdi < 150) {
-				_t = map_buff [rdi];
-				custom_renderer ();
-				_n = _t;
-				draw_and_advance ();
-			}
-		#endif
-	#else
-		// PACKED map, every byte packs two tiles.
+				.draw_scr_bg_loop
+					
+					ld  hl, (_gp_gen)
+					ld  a, (hl)
+					inc hl
+					ld  (_gp_gen), hl
+					ld  b, a
 
-		#asm
-				xor a
-				ld  (_rdi), a
-				ld  (_gpit), a
+					srl a
+					srl a
+					srl a
+					srl a
 
-			.draw_scr_bg_loop
-				
-				ld  hl, (_gp_gen)
-				ld  a, (hl)
-				inc hl
-				ld  (_gp_gen), hl
-				ld  b, a
+					#if defined USE_COINS && defined COINS_DEACTIVABLE
+							call coins_check
+					#endif
 
-				srl a
-				srl a
-				srl a
-				srl a
+					ld  (_rdt1), a
 
-				#if defined USE_COINS && defined COINS_DEACTIVABLE
-						call coins_check
-				#endif
+					ld  a, b
+					and 15
 
-				ld  (_rdt1), a
+					#if defined USE_COINS && defined COINS_DEACTIVABLE
+							call coins_check
+					#endif
 
-				ld  a, b
-				and 15
-
-				#if defined USE_COINS && defined COINS_DEACTIVABLE
-						call coins_check
-				#endif
-
-				ld  (_rdt2), a
+					ld  (_rdt2), a
 
 
-				ld  a, (_rdt1)
-				#ifndef NO_ALT_BG
-						call no_alt_bg_subst
-				#endif
-				#ifdef CUSTOM_RENDERER
-						ld  (__t), a
-						call _custom_renderer
-						ld  a, (__t)
-				#endif
-				ld  (__n), a
-				call _draw_and_advance
+					ld  a, (_rdt1)
+					#ifndef NO_ALT_BG
+							call no_alt_bg_subst
+					#endif
+					#ifdef CUSTOM_RENDERER
+							ld  (__t), a
+							call _custom_renderer
+							ld  a, (__t)
+					#endif
+					ld  (__n), a
+					call _draw_and_advance
 
-				ld  a, (_rdt2)
-				#ifndef NO_ALT_BG
-						call no_alt_bg_subst
-				#endif
-				#ifdef CUSTOM_RENDERER
-						ld  (__t), a
-						call _custom_renderer
-						ld  a, (__t)
-				#endif
-				ld  (__n), a
-				call _draw_and_advance
+					ld  a, (_rdt2)
+					#ifndef NO_ALT_BG
+							call no_alt_bg_subst
+					#endif
+					#ifdef CUSTOM_RENDERER
+							ld  (__t), a
+							call _custom_renderer
+							ld  a, (__t)
+					#endif
+					ld  (__n), a
+					call _draw_and_advance
 
-				ld  a, (_gpit)
-				inc a
-				ld  (_gpit), a
-				cp  75
-				jr  nz, draw_scr_bg_loop
+					ld  a, (_gpit)
+					inc a
+					ld  (_gpit), a
+					cp  75
+					jr  nz, draw_scr_bg_loop
 
-				jr  draw_scr_bg_loop_end
+					jr  draw_scr_bg_loop_end
 
-				#ifndef NO_ALT_BG
-					.no_alt_bg_subst
-						ld  c, a
-						call _rand
-						ld  a, l
-						and 15
-						cp  2
-						jr  nc, draw_scr_alt_no
+					#ifndef NO_ALT_BG
+						.no_alt_bg_subst
+							ld  c, a
+							call _rand
+							ld  a, l
+							and 15
+							cp  2
+							jr  nc, draw_scr_alt_no
 
-						ld  a, c
-						or  a
-						ret  nz
+							ld  a, c
+							or  a
+							ret  nz
 
-						ld  a, HOTSPOTS_FIRST_TILE + 3
-						ret
+							ld  a, HOTSPOTS_FIRST_TILE + 3
+							ret
 
-					.draw_scr_alt_no
-						ld  a, c
-						ret
-				#endif
-			.draw_scr_bg_loop_end
-		#endasm
-	#endif	
+						.draw_scr_alt_no
+							ld  a, c
+							ret
+					#endif
+				.draw_scr_bg_loop_end
+			#endasm
+		#endif	
+	#endif
 
 	hotspot_paint ();
 

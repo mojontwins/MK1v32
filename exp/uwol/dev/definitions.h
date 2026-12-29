@@ -43,7 +43,27 @@
 #define THRUST_UP 				4
 #define THRUST_DOWN 			8
 
-#ifdef CPC
+#ifndef PLAYER_JUMP_FRAMES
+	#define PLAYER_JUMP_FRAMES 8		// jump: frames of thrust while UP is held
+#endif
+
+#if defined CPC && defined CPC_SCREEN_80
+	// The standard 80 x 200 screen leaves no 512 byte holes at the end of
+	// each 2K: the buffers go above the CPC_DIRTY ones (CD_FREE: B958 in
+	// MODE_1 and MODE_0_NIBBLE, B658 in MODE_0), below the stack (BFFA down).
+	#ifndef WYZ_SONG_BUFFER
+		#define WYZ_SONG_BUFFER 0x8800
+	#endif
+	#if defined MODE_1 || defined MODE_0_NIBBLE
+		#define BASE_ROOM_BUFFERS	0xB960		// 300
+	#else
+		#define BASE_ROOM_BUFFERS	0xB660
+	#endif
+	#define BASE_ARRAYS 		BASE_ROOM_BUFFERS + 300		// MAX_ENEMS * 19
+	#define BASE_WYZ 			BASE_ROOM_BUFFERS + 360		// 128
+	#define BASE_SPRITES 		BASE_ROOM_BUFFERS + 488		// SW_SPRITES_ALL * 18
+	#define BASE_CUSTOM 		BASE_ROOM_BUFFERS + 640		// the game's, up to the stack
+#elif defined CPC
 	#define BASE_TILEMAP 		0x0100
 	#ifndef WYZ_SONG_BUFFER
 		#define WYZ_SONG_BUFFER 	0x8800 	// Up to 0x9000: biggest song, unpacked
@@ -164,6 +184,24 @@ unsigned char *_baddies_pointer;
 unsigned char map_attr [150] @ BASE_ROOM_BUFFERS;
 unsigned char map_buff [150] @ BASE_ROOM_BUFFERS+150;
 
+// Custom hooks implemented in custom.h, which is included after speccy.h / cpc.h
+// and engine.h's users, so they need prototypes here.
+
+#ifdef ENABLE_CUSTOM_SPRITES
+	void custom_sprites_create (void);
+	void custom_sprites_render (void);
+	void custom_sprites_hide (void);
+#endif
+#ifdef ENABLE_CUSTOM_GAME_START
+	void custom_game_start (void);
+#endif
+#ifdef ENABLE_CUSTOM_SCREEN_ENTER
+	void custom_screen_enter (void);
+#endif
+#ifdef ENABLE_CUSTOM_PRE_MOVE
+	void custom_pre_move (void);
+#endif
+
 // Hotspot related shortcut variables. hotspot_x and hotspot_y contain
 // the pixel coordinates of the current screen hotspot.
 // If hotspot is empty / deactivated, they are set to (240, 240),
@@ -190,9 +228,28 @@ typedef struct {
 SCENERY_INFO scenery_info; 
 
 unsigned char n_pant, on_pant;
+#ifdef ENABLE_CUSTOM_LEVELS
+	unsigned char level_continue;
+	void custom_level_setup (void);
+	unsigned char custom_level_won (void);
+#endif
 unsigned char pant_just_rendered;	// Will be 1 for 1 frame if just entered a new screen in hook_init_mainloop
 
 #define MAX_SCREENS (MAP_W*MAP_H)
+
+#ifdef VARIABLE_MAP_W
+	// MAP_W x MAP_H only sizes the arrays (as many screens as the largest map);
+	// moving between screens goes by map_w, set per level (custom_level_setup)
+	unsigned char map_w;
+	#define MAP_W_NOW map_w
+#else
+	#define MAP_W_NOW MAP_W
+#endif
+
+#ifdef TILE_ATTR_MASK
+	// ZX, CHR_MAPPED_TILES: tiles are drawn with (attr & tile_attr_and) | tile_attr_or
+	unsigned char tile_attr_and = 0xff, tile_attr_or = 0;
+#endif
 
 unsigned char flags [MAX_FLAGS];
 

@@ -44,11 +44,23 @@ void main (void) {
 			#endif
 		#endasm 
 	#endif
+	#if defined CPC && defined CPC_SCREEN_80
+		// crt0 leaves the stack at FFFF: in the standard screen that is only
+		// the 48 bytes left at the end of the last 2K, and screens are
+		// unpacked over them. Below C000 instead (above BASE_CUSTOM).
+		#asm
+				ld  sp, 0xC000
+		#endasm
+	#endif
 
 	system_init ();
 
 	while (1) {
 		// Here the title screen
+		#ifdef ENABLE_CUSTOM_LEVELS
+			// (not when custom_level_won () asked for the next level)
+			if (level_continue) level_continue = 0; else
+		#endif
 		title_screen ();
 	
 		#ifndef DIRECT_TO_PLAY
@@ -73,6 +85,10 @@ void main (void) {
 			#ifdef CPC
 				cpc_ShowTileMap (1);
 			#endif
+		#endif
+
+		#ifdef ENABLE_CUSTOM_LEVELS
+			custom_level_setup ();
 		#endif
 
 		#ifdef ACTIVATE_SCRIPTING
@@ -112,6 +128,10 @@ void main (void) {
 			
 			// Execute "ENTERING GAME" script
 			script (SC_ENTERING_GAME);
+		#endif
+
+		#ifdef ENABLE_CUSTOM_GAME_START
+			custom_game_start ();
 		#endif
 
 		#asm
@@ -214,7 +234,7 @@ void main (void) {
 				}
 			#endif
 
-			#if defined PLAYER_KILLS_ENEMIES && defined KILLED_X	 
+			#if (defined PLAYER_KILLS_ENEMIES || defined ENEMIES_CAN_DIE) && defined KILLED_X
 				if (player.killed != killed_old) {
 					draw_2_digits (KILLED_X, KILLED_Y, player.killed);
 					killed_old = player.killed;	
@@ -489,14 +509,19 @@ void main (void) {
 				#endasm
 			}
 
-			if (gpy == 0 && player.vy < 0 && n_pant >= MAP_W
+			if (gpy == 0 && player.vy < 0 && n_pant >= MAP_W_NOW
 				#ifdef ENABLE_CUSTOM_FLICK
 					&& flick_up ()
 				#endif
 			) {
 				#asm
 						ld  a, (_n_pant)
+					#ifdef VARIABLE_MAP_W
+						ld  hl, _map_w
+						sub (hl)
+					#else
 						sub MAP_W
+					#endif
 						ld  (_n_pant), a 
 
 						ld  a, 144
@@ -520,7 +545,12 @@ void main (void) {
 							jr  nz, flick_down_done
 					#endif
 						ld  a, (_n_pant)
+					#ifdef VARIABLE_MAP_W
+						ld  hl, _map_w
+						add (hl)
+					#else
 						add MAP_W
+					#endif
 						ld  (_n_pant), a 
 
 						xor a 
@@ -541,8 +571,8 @@ void main (void) {
 					sp_KeyPressed (0x02fd)
 				#endif
 				) {
-					if ((pad_this_frame & sp_UP) == 0 && n_pant >= MAP_W) { n_pant -= MAP_W; }
-					if ((pad_this_frame & sp_DOWN) == 0 && n_pant < MAP_W*MAP_H) { n_pant += MAP_W; }
+					if ((pad_this_frame & sp_UP) == 0 && n_pant >= MAP_W_NOW) { n_pant -= MAP_W_NOW; }
+					if ((pad_this_frame & sp_DOWN) == 0 && n_pant < MAP_W*MAP_H) { n_pant += MAP_W_NOW; }
 					if ((pad_this_frame & sp_LEFT) == 0 && n_pant > 0) { n_pant --; }
 					if ((pad_this_frame & sp_RIGHT) == 0 && n_pant < MAP_W*MAP_H) { n_pant ++; }
 					if ((pad_this_frame & sp_FIRE) == 0) player.objs ++;
@@ -551,11 +581,15 @@ void main (void) {
 
 			// Win game condition
 			
-			#if defined ACTIVATE_SCRIPTING || defined PLAYER_NUM_OBJETOS || defined SCR_FIN
+			#if defined ACTIVATE_SCRIPTING || defined PLAYER_NUM_OBJETOS || defined SCR_FIN || defined WIN_ON_KILLS
 				if (
 					#ifdef ACTIVATE_SCRIPTING
 						script_result == 1
+						#ifdef WIN_ON_KILLS
+							|| player.killed >= WIN_ON_KILLS
+						#endif
 					#else
+						// Every condition defined must hold
 						#ifdef PLAYER_NUM_OBJETOS
 							player.objs == PLAYER_NUM_OBJETOS
 						#endif 
@@ -567,11 +601,20 @@ void main (void) {
 							(gpx >> 4) == PLAYER_FIN_X &&
 							(gpy >> 4) == PLAYER_FIN_Y
 						#endif
+						#if (defined PLAYER_NUM_OBJETOS || defined SCR_FIN) && defined WIN_ON_KILLS
+							&&
+						#endif
+						#ifdef WIN_ON_KILLS
+							player.killed >= WIN_ON_KILLS
+						#endif
 					#endif
 				){
 					saca_a_todo_el_mundo_de_aqui ();
 					cortina ();
 					playing = 0;
+					#ifdef ENABLE_CUSTOM_LEVELS
+						if (custom_level_won ()) level_continue = 1; else
+					#endif
 					game_ending ();
 				}
 			#endif

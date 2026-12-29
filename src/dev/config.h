@@ -163,6 +163,8 @@
 //#define TEXT_X 					4		//
 //#define TEXT_Y					3		// To use TEXT from the script
 //#define TEXT_A 					71      // (Speccy only) text atribute.
+//#define CPC_TEXT_NEWLINE 				// (CPC) draw_text: '%' is a new line, as on the ZX (else it's char 37)
+//#define CPC_CORTINA 					// (CPC, MODE_0) cortina () slides the screen out to black, as on the ZX (else nothing)
 
 // Graphic FX, uncomment which applies...
 

@@ -56,7 +56,9 @@
 // Add 10 for each 16x16 sprite.
 // Add 13 for each 16x24 sprite.
 // Add 5 for each 8x8 sprite (such as bullets or sword)
-#define NUMBLOCKS 			40
+#ifndef NUMBLOCKS
+	#define NUMBLOCKS 		40		// Override in config.h if you create extra sprites
+#endif
 
 #define STACK_ADDR 			61936
 #define AD_FREE				61440-(NUMBLOCKS*15)
@@ -144,7 +146,7 @@ unsigned char ay_counter     @ 23298;
 #endasm
 
 #ifdef SFX_IDLE_PLAYER
-	#include "sfx.h"
+	#include "speccy/sfx.h"
 #endif
 
 #ifdef MODE_128K_DUAL
@@ -307,16 +309,38 @@ void system_init (void) {
 
 	// Sprite creation
 	#ifdef NO_MASKS
-		sp_player = sp_CreateSpr (NO_MASKS, 3, sprite_2_a, 1);
-		sp_AddColSpr (sp_player, sprite_2_b);
-		sp_AddColSpr (sp_player, sprite_2_b);	// This is a dummy and will be overwritten later
-		player.current_frame = player.next_frame = sprite_2_a;
+		#ifdef PLAYER_TALL
+			// 16x24 player (speccy/player.h, sprcnv2 tall): 3 + 1 rows, drawn 8 px above its 16x16 box
+			sp_player = sp_CreateSpr (NO_MASKS, 4, player_1_a, 1);
+			sp_AddColSpr (sp_player, player_1_b);
+			sp_AddColSpr (sp_player, player_1_b);	// This is a dummy and will be overwritten later
+			player.current_frame = player.next_frame = player_1_a;
+		#else
+			sp_player = sp_CreateSpr (NO_MASKS, 3, sprite_2_a, 1);
+			sp_AddColSpr (sp_player, sprite_2_b);
+			sp_AddColSpr (sp_player, sprite_2_b);	// This is a dummy and will be overwritten later
+			player.current_frame = player.next_frame = sprite_2_a;
+		#endif
 		
 		for (rdi = 0; rdi < MAX_ENEMS; rdi ++) {
 			sp_moviles [rdi] = sp_CreateSpr(NO_MASKS, 3, sprite_9_a, 1);
 			sp_AddColSpr (sp_moviles [rdi], sprite_9_b);
 			sp_AddColSpr (sp_moviles [rdi], sprite_9_b);	// This is a dummy and will be overwritten later	
 			en_an_current_frame [rdi] = sprite_9_a;
+		}
+	#elif defined BIG_SPRITES
+		// 16x32 player and enemies: 4 + 1 rows, columns of (32 + 8) lines
+		// (mkts_om mode=sprites metasize=2,4: column b is 80 bytes after a)
+		sp_player = sp_CreateSpr (sp_MASK_SPRITE, 5, BIG_SPR_FRAME0, 1);
+		sp_AddColSpr (sp_player, BIG_SPR_FRAME0 + 80);
+		sp_AddColSpr (sp_player, BIG_SPR_FRAME0 + 80);	// dummy, nulled by fix_sprites
+		player.current_frame = player.next_frame = BIG_SPR_FRAME0;
+		
+		for (rdi = 0; rdi < MAX_ENEMS; rdi ++) {
+			sp_moviles [rdi] = sp_CreateSpr(sp_MASK_SPRITE, 5, BIG_SPR_FRAME0, 2);
+			sp_AddColSpr (sp_moviles [rdi], BIG_SPR_FRAME0 + 80);
+			sp_AddColSpr (sp_moviles [rdi], BIG_SPR_FRAME0 + 80);	// dummy
+			en_an_current_frame [rdi] = BIG_SPR_FRAME0;
 		}
 	#else
 		sp_player = sp_CreateSpr (sp_MASK_SPRITE, 3, sprite_2_a, 1);
@@ -332,11 +356,22 @@ void system_init (void) {
 		}
 	#endif
 
+	#ifdef BIG_SPRITES
+		#define FIX_SPRITES_MEMBERS 10
+		#define FIX_PLAYER_MEMBERS 10
+	#elif defined PLAYER_TALL
+		#define FIX_SPRITES_MEMBERS 6
+		#define FIX_PLAYER_MEMBERS 8 		// 16x24
+	#else
+		#define FIX_SPRITES_MEMBERS 6
+		#define FIX_PLAYER_MEMBERS 6
+	#endif
+
 	// Create a virtual, non existent third column for sprites.
 	
 	#asm
 		.fix_sprites
-			ld  b, 6
+			ld  b, FIX_PLAYER_MEMBERS
 			ld  hl, (_sp_player) 			// Sprite base pointer
 			call _fix_sprites
 
@@ -352,7 +387,7 @@ void system_init (void) {
 			ld  h, a
 			inc de 
 
-			ld  b, 6
+			ld  b, FIX_SPRITES_MEMBERS
 			call _fix_sprites
 
 			pop bc 
@@ -365,7 +400,15 @@ void system_init (void) {
 			sp_AddColSpr (sp_bullets [rdi], spr_bullet_b);
 		}
 	#endif
+
+	#ifdef ENABLE_CUSTOM_SPRITES
+		custom_sprites_create ();
+	#endif
 }
+
+#ifndef DIGIT_BASE
+	#define DIGIT_BASE 16 	// character of '0' (16 with the ASCII-32 font)
+#endif
 
 void draw_coloured_tile (unsigned char x, unsigned char y, unsigned char t) {
 	//_x = x; _y = y; _t = t;
@@ -581,6 +624,67 @@ void draw_coloured_tile (unsigned char x, unsigned char y, unsigned char t) {
 				ld  a, (__y)
 				call SPCompDListAddr
 				ex de, hl
+		#endasm
+		#ifdef CHR_MAPPED_TILES
+			#asm
+				// Tile t is any 4 of the 256 chars: tile_map [t*8..t*8+7] holds
+				// (attribute, char) for top-left, top-right, bottom-left and
+				// bottom-right, as mkts_om writes tile maps (metatileset).
+				ld  a, (__t)
+				ld  l, a
+				ld  h, 0
+				add hl, hl
+				add hl, hl
+				add hl, hl
+				ld  bc, _tile_map
+				add hl, bc 			// HL = the tile's 8 bytes
+				ld  b, 2
+			.dct_chr_row
+				ld  a, (hl) 		// colour
+			#ifdef TILE_ATTR_MASK
+				call dct_attr_mask
+			#endif
+				ld  (de), a
+				inc hl
+				inc de
+				ld  a, (hl) 		// char
+				ld  (de), a
+				inc hl
+				inc de
+				inc de
+				inc de 				// next DisplayList cell
+				ld  a, (hl)
+			#ifdef TILE_ATTR_MASK
+				call dct_attr_mask
+			#endif
+				ld  (de), a
+				inc hl
+				inc de
+				ld  a, (hl)
+				ld  (de), a
+				inc hl
+				ex  de, hl
+				ld  a, b
+				ld  bc, 123 		// next DisplayList row
+				add hl, bc
+				ld  b, a
+				ex  de, hl
+				djnz dct_chr_row
+			#ifdef TILE_ATTR_MASK
+				jr  dct_attr_mask_done
+			.dct_attr_mask
+				push hl
+				ld  hl, _tile_attr_and
+				and (hl)
+				ld  hl, _tile_attr_or
+				or  (hl)
+				pop hl
+				ret
+			.dct_attr_mask_done
+			#endif
+			#endasm
+		#else
+			#asm
 
 				// Now write 4 attributes and 4 chars.
 
@@ -649,6 +753,9 @@ void draw_coloured_tile (unsigned char x, unsigned char y, unsigned char t) {
 				ld  a, c  			// read tile
 				ld  (de), a			// write tile
 
+							#endasm
+		#endif
+		#asm
 				ld  a, (__x)
 				ld  c, a
 				inc a
@@ -751,7 +858,7 @@ void draw_2_digits (unsigned char x, unsigned char y, unsigned char value) {
 			ld  (__n), a
 			ld  a, l
 			
-			add 16
+			add DIGIT_BASE
 			ld  e, a
 			ld  a, (_clr2d)
 			ld  d, a
@@ -761,7 +868,7 @@ void draw_2_digits (unsigned char x, unsigned char y, unsigned char value) {
 			call SPPrintAtInv
 
 			ld  a, (__n)
-			add 16
+			add DIGIT_BASE
 			ld  e, a
 			ld  a, (_clr2d)
 			ld  d, a
@@ -1111,11 +1218,16 @@ void render_this_enemy (void) {
 			ld  c, l 				// ** BC = animate bitdef **	
 
 			//VIEWPORT_Y + (rdy >> 3), VIEWPORT_X + (rdx >> 3)
+			// (BIG_SPRITES: drawn 2 rows higher, cut by the clip rect)
 			ld  a, (_rdy)					
 			srl a
 			srl a
 			srl a
+		#ifdef BIG_SPRITES
+			add VIEWPORT_Y - 2
+		#else
 			add VIEWPORT_Y
+		#endif
 			ld h, a
 
 			ld  a, (_rdx)
@@ -1203,6 +1315,12 @@ void render_all_sprites (void) {
 		
 		.render_player_on_screen
 			ld  a, (_gpx) 
+		#ifdef PLAYER_SPR_DX
+			// the sprite at gpx + the game's offset
+			ld  c, a
+			ld  a, (PLAYER_SPR_DX)
+			add a, c
+		#endif
 
 		.render_player_set_x
 			ld  (_rdx), a 
@@ -1222,7 +1340,13 @@ void render_all_sprites (void) {
 			srl a
 			srl a
 			srl a
+		#ifdef BIG_SPRITES
+			add VIEWPORT_Y - 2
+		#elif defined PLAYER_TALL
+			add VIEWPORT_Y - 1 				// 16x24: one row higher, cut by the clip rect
+		#else
 			add VIEWPORT_Y
+		#endif
 			ld  h, a 
 
 			ld  a, (_rdx)
@@ -1316,6 +1440,10 @@ void render_all_sprites (void) {
 			}
 		}
 	#endif
+
+	#ifdef ENABLE_CUSTOM_SPRITES
+		custom_sprites_render ();
+	#endif
 }
 
 void saca_a_todo_el_mundo_de_aqui (void) {
@@ -1364,6 +1492,10 @@ void saca_a_todo_el_mundo_de_aqui (void) {
 			call SPMoveSprAbs			
 		#endif
 	#endasm
+
+	#ifdef ENABLE_CUSTOM_SPRITES
+		custom_sprites_hide ();
+	#endif
 }
 
 void fix_sprites() {

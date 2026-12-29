@@ -99,3 +99,11 @@ guards/dogs/uniform, wire cutters, bribe and gate, night clock. To get a snapsho
   earth and not black.
 * One small engine touch: `pantallas.h` prints "MK1 V3.2" on the title unless
   `NO_TITLE_VERSION` is defined.
+
+## Engine
+
+Camp Escape uses the exp engine (`exp/src`): its engine files are an exact copy
+of `exp/src/dev`'s, with no blocks of its own (`exp/check_engine.py greatesc`).
+`NO_TITLE_VERSION`, which was its own, is an exp option now. With the new engine
+`before_vsync ()` is only called with `ENABLE_CUSTOM_CODE`, which is on (with
+empty `entering_game ()` and `entering_screen ()` in `custom.h`).

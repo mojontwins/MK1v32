@@ -3,10 +3,16 @@
 
 // Customise title / game over / ending here
 
+#ifdef CUSTOM_SCREENS
+	// Your own title_screen (), game_over (), game_ending () (and screens)
+	#include "custom_screens.h"
+#else
+
 extern unsigned char s_title [];
 extern unsigned char s_marco [];
 extern unsigned char s_ending [];
 
+// CPC: zx0 of a mkts_om superbuffer, also with CPC_DIRTY (cd_unpack_screen)
 #asm
 	._s_title
 		BINARY "titlec.bin"
@@ -19,35 +25,6 @@ extern unsigned char s_ending [];
 	._s_ending
 		BINARY "endingc.bin"
 #endasm
-
-// Ramiro: the title offers 1 = keys W A S D, 2 = keys O P Q A,
-// 3 = Kempston, 4 = Sinclair. Jump is UP or FIRE (Ramiro 4's BOTH_KEYS_JUMP),
-// DOWN is hover and action.
-void ramiro_select_controls (void) {
-	#ifdef CPC
-		select_controls ();
-	#else
-		while (1) {
-			if (sp_KeyPressed (key_1)) {
-				joyfunc = sp_JoyKeyboard;
-				keys.up = 0x02fb; keys.down = 0x02fd;	// W S
-				keys.left = 0x01fd; keys.right = 0x04fd;	// A D
-				keys.fire = 0x047f; 						// M
-				break;
-			} else if (sp_KeyPressed (key_2)) {
-				joyfunc = sp_JoyKeyboard;
-				keys.up = 0x01fb; keys.down = 0x01fd;	// Q A
-				keys.left = 0x02df; keys.right = 0x01df;	// O P
-				keys.fire = 0x017f; 						// SPACE
-				break;
-			} else if (sp_KeyPressed (key_3)) {
-				joyfunc = sp_JoyKempston; break;
-			} else if (sp_KeyPressed (0x08f7)) {
-				joyfunc = sp_JoySinclair1; break;
-			}
-		}
-	#endif
-}
 
 void title_screen (void) {
 	#if defined CPC && defined AUTO_SPLIT
@@ -75,7 +52,17 @@ void title_screen (void) {
 			ld  hl, _s_title
 			call _unpack_screen
 	#endasm
+	#ifdef CPC
+		cpc_ShowTileMap (1);
+	#endif
 	
+	#if !defined CHR_MAPPED_TILES && !defined NO_TITLE_VERSION 	// (CHR_MAPPED_TILES: maybe no font)
+		draw_text (12, 12, 
+			#ifndef CPC 
+				4,
+			#endif
+		"MK1 V3.2");
+	#endif
 
 	#ifdef CPC
 		cpc_UpdateNow (0);
@@ -83,11 +70,16 @@ void title_screen (void) {
 	#else 
 		#asm 
 				call SPUpdateNow
+		#endasm
+		#ifdef MODE_128K_DUAL
+			if (is128k) ay_play_music (MUSIC_TITLE); else
+		#endif
+		#asm
 				call musicstart
 		#endasm
 	#endif
 
-	ramiro_select_controls ();
+	select_controls ();
 }
 
 void game_ending (void) {
@@ -118,6 +110,7 @@ void game_ending (void) {
 
 	#ifdef CPC
 		cpc_ShowTileMap (1);
+		cpc_UpdateNow (0);
 		AY_PLAY_MUSIC (0);
 	#else
 		#asm 
@@ -138,6 +131,10 @@ void game_ending (void) {
 	#endif
 }
 
+#if !defined GAME_OVER_TEXT && !defined CHR_MAPPED_TILES
+	#define GAME_OVER_TEXT "GAME OVER!"
+#endif
+
 void game_over (void) {
 	#ifdef CPC 
 		AY_STOP_SOUND ();
@@ -156,11 +153,15 @@ void game_over (void) {
 			ld  (__t), a
 	#endasm
 	draw_rectangle ();	
+	// With CHR_MAPPED_TILES the charset may have no font: give GAME_OVER_TEXT
+	// in your own characters (draw_text prints c - 32) or nothing is printed.
+	#if !defined CHR_MAPPED_TILES || defined GAME_OVER_TEXT
 	draw_text (11, 12, 
 		#ifndef CPC
 			64+1*8+7, 
 		#endif
-		"GAME OVER!");
+		GAME_OVER_TEXT);
+	#endif
 	
 
 	#ifdef CPC
@@ -180,3 +181,4 @@ void game_over (void) {
 		AY_STOP_SOUND ();
 	#endif
 }
+#endif

@@ -1102,6 +1102,8 @@ Ver el capítulo 9.
     //#define TEXT_X                      4       //
     //#define TEXT_Y                      3       // To use TEXT from the script
     //#define TEXT_A                     71       // (Speccy only) text atribute.
+    //#define CPC_TEXT_NEWLINE                    // (CPC) draw_text: '%' is a new line, as on the ZX (else it's char 37)
+    //#define CPC_CORTINA                         // (CPC, MODE_0) cortina () slides the screen out to black, as on the ZX (else nothing)
 ```
 
 `VIEWPORT_X` y `VIEWPORT_Y` son las coordenadas **en caracteres** de la esquina superior
@@ -1114,6 +1116,15 @@ Ojo: la rutina `draw_line_of_text` **sólo se compila** si defines `TEXT_X` (y
 `ACTIVATE_SCRIPTING`), así que si usas `TEXT` en el script sin definirlas, el juego no
 enlazará. Como `TEXT` es una opción "legacy", lo normal es usar `TEXT BOX` y no definir
 nada de esto.
+
+`CPC_TEXT_NEWLINE` (CPC): en `draw_text ()`, el carácter `%` es un salto de línea: el
+texto sigue en la línea de abajo, en la columna en la que empezó. En Spectrum es siempre
+así; en CPC, sin esta opción, `%` es el carácter 37 de la fuente, como en las versiones
+anteriores (hay juegos que lo usan como gráfico).
+
+`CPC_CORTINA` (CPC, modo 0): `cortina ()`, que el motor llama al terminar la partida,
+borra la pantalla hacia negro como en Spectrum. Sin esta opción, en CPC no hace nada, como
+en las versiones anteriores.
 
 ## Efectos gráficos
 
