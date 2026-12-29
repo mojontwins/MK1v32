@@ -1,6 +1,6 @@
 # AGENTS.md — MTE MK1 v3.2
 
-Motor de juegos para **ZX Spectrum** y **Amstrad CPC**, escrito en C (SDCC/z88dk) con
+Motor de juegos para **ZX Spectrum** y **Amstrad CPC**, escrito en C (z88dk 1.10) con
 ensamblador Z80 embebido. Copyleft 2011, 2026 The Mojon Twins.
 
 ---

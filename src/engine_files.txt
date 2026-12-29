@@ -1,0 +1,38 @@
+# MTE MK1 v3.2 - engine files
+#
+# The files of dev/ that are the engine, one per line, relative to dev/.
+# Everything else in dev/ belongs to the game: config.h, custom.h, extern.h,
+# custom_flick.h, custom_sprite_cells.h, music.h, wyz/songs.h, wyz/efectos.h,
+# wyz/instrumentos.h, the game's own files, and what the build generates
+# (mapa.h, enems.h, msc4i.*, cpc/*, speccy/*, *.bin, system/sizes.inc...).
+#
+# A game's copy of these files must be the same as the engine's, but for the
+# blocks marked as its own (see exp/check_engine.py):
+#
+#	// UWOL ONLY: why
+#	...
+#	// UWOL ONLY END
+#
+# or, for a single line, the mark as a comment at the end of that line.
+
+churromain.c
+definitions.h
+engine.h
+mainloop.h
+pantallas.h
+cpc.h
+speccy.h
+zx0.h
+sfx_player.h
+speccy/sfx_player.h
+wyz/wyz_player.h
+system/cpc_TrPixLutM0.asm
+system/cpc_TrPixLutM1.asm
+system/dzx0.inc
+system/loader.bas
+system/loader128.bas
+system/loadercpc.asm-orig
+system/miniload.inc
+system/preloadercpc.asm-orig
+system/tilemap_conf.asm
+system/zxloader.asm
