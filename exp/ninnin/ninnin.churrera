@@ -1,0 +1,358 @@
+{
+	"churrera": 1,
+	"name": "ninnin",
+	"version": "mk1-v3.2-exp",
+	"machine": "cpc1",
+	"in_place": true,
+	"machines": [
+		{
+			"id": "cpc1",
+			"name": "CPC, load 1",
+			"output": "dev/ninnin1.sna",
+			"emulator": "emulator_cpc",
+			"emulator_label": "Emulator (Amstrad CPC)",
+			"defines": [
+				"CPC",
+				"MODE_1",
+				"CPC_DIRTY",
+				"__CPC__"
+			],
+			"assets_of": [
+				"cpc"
+			],
+			"args": [
+				"dev/comp_cpc",
+				"1"
+			]
+		},
+		{
+			"id": "cpc2",
+			"name": "CPC, load 2",
+			"output": "dev/ninnin2.sna",
+			"emulator": "emulator_cpc",
+			"emulator_label": "Emulator (Amstrad CPC)",
+			"defines": [
+				"CPC",
+				"MODE_1",
+				"CPC_DIRTY",
+				"__CPC__"
+			],
+			"assets_of": [
+				"cpc"
+			],
+			"args": [
+				"dev/comp_cpc",
+				"2"
+			]
+		}
+	],
+	"cpc_mode": 1,
+	"build": {
+		"linux": [
+			"{home}/env/v32/comp.sh",
+			"{args}"
+		],
+		"windows": [
+			"{home}\\env\\v32\\comp.bat",
+			"{args}"
+		],
+		"output": "dev/ninnin1.sna",
+		"generated": [
+			"dev/*.bin",
+			"dev/cpc/lvl*_pal.h",
+			"dev/cpc/pal.h"
+		]
+	},
+	"assets": [
+		{"id": "map_level0", "file": "map/level0.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level0"},
+		{"id": "map_level1", "file": "map/level1.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level1"},
+		{"id": "map_level2", "file": "map/level2.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level2"},
+		{"id": "map_level3", "file": "map/level3.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level3"},
+		{"id": "map_level4", "file": "map/level4.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level4"},
+		{"id": "map_level5", "file": "map/level5.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level5"},
+		{"id": "map_level6", "file": "map/level6.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level6"},
+		{"id": "map_level7", "file": "map/level7.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level7"},
+		{"id": "map_level8", "file": "map/level8.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level8"},
+		{"id": "map_level9", "file": "map/level9.apor", "type": "apor", "editor": "aportador", "folder": "Maps", "label": "level9"},
+		{
+			"id": "cpc_pal",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"label": "CPC: Palette",
+			"help": "The pens (16 in mode 0, the first 4 in mode 1), a pixel each, in the CPC's 27 colours."
+		},
+		{
+			"id": "cpc_font",
+			"machine": "cpc",
+			"file": "gfx/cpc/font.png",
+			"type": "png",
+			"width": 256,
+			"height": 16,
+			"label": "CPC: Font",
+			"help": "64 characters, ASCII 32 to 95: 4x8 pixels each in mode 0, 8x8 in mode 1."
+		},
+		{
+			"id": "cpc_tileset",
+			"machine": "cpc",
+			"file": "gfx/cpc/work.png",
+			"type": "png",
+			"width": 256,
+			"height": 48,
+			"label": "CPC: Tileset",
+			"help": "48 tiles, with the Spectrum's numbers: 8x16 pixels each in mode 0, 16x16 in mode 1. With pal_cnvtiles.png, converted with that palette."
+		},
+		{
+			"id": "cpc_sprites",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"label": "CPC: Sprites",
+			"help": "The sprites, with the Spectrum's numbers, without masks: pen 0 is transparent. With pal_cnvspr.png, converted with that palette."
+		},
+		{
+			"id": "cpc_title",
+			"machine": "cpc",
+			"file": "gfx/cpc/title.png",
+			"type": "png",
+			"width": 256,
+			"height": 192,
+			"folder": "Fixed screens",
+			"label": "CPC: Title screen"
+		},
+		{
+			"id": "cpc_ending",
+			"machine": "cpc",
+			"file": "gfx/cpc/ending.png",
+			"type": "png",
+			"width": 256,
+			"height": 192,
+			"folder": "Fixed screens",
+			"label": "CPC: Ending screen"
+		},
+		{
+			"id": "cpc_pal0",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal0.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal0"
+		},
+		{
+			"id": "cpc_pal1",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal1.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal1"
+		},
+		{
+			"id": "cpc_pal2",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal2.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal2"
+		},
+		{
+			"id": "cpc_pal3",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal3.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal3"
+		},
+		{
+			"id": "cpc_pal4",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal4.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal4"
+		},
+		{
+			"id": "cpc_pal5",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal5.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal5"
+		},
+		{
+			"id": "cpc_pal6",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal6.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal6"
+		},
+		{
+			"id": "cpc_pal7",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal7.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal7"
+		},
+		{
+			"id": "cpc_pal8",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal8.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal8"
+		},
+		{
+			"id": "cpc_pal9",
+			"machine": "cpc",
+			"file": "gfx/cpc/pal9.png",
+			"type": "png",
+			"width": 4,
+			"height": 1,
+			"folder": "Other graphics",
+			"label": "CPC: pal9"
+		},
+		{
+			"id": "cpc_sprites0",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites0.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites0"
+		},
+		{
+			"id": "cpc_sprites1",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites1.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites1"
+		},
+		{
+			"id": "cpc_sprites2",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites2.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites2"
+		},
+		{
+			"id": "cpc_sprites3",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites3.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites3"
+		},
+		{
+			"id": "cpc_sprites4",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites4.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites4"
+		},
+		{
+			"id": "cpc_sprites5",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites5.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites5"
+		},
+		{
+			"id": "cpc_sprites6",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites6.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites6"
+		},
+		{
+			"id": "cpc_sprites7",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites7.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites7"
+		},
+		{
+			"id": "cpc_sprites8",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites8.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites8"
+		},
+		{
+			"id": "cpc_sprites9",
+			"machine": "cpc",
+			"file": "gfx/cpc/sprites9.png",
+			"type": "png",
+			"width": 128,
+			"height": 32,
+			"folder": "Other graphics",
+			"label": "CPC: sprites9"
+		},
+		{
+			"id": "cpc_src_sprites",
+			"machine": "cpc",
+			"file": "gfx/cpc/src_sprites.png",
+			"type": "png",
+			"width": 128,
+			"height": 64,
+			"folder": "Other graphics",
+			"label": "CPC: src_sprites"
+		},
+		{
+			"id": "cpc_src_tiles",
+			"machine": "cpc",
+			"file": "gfx/cpc/src_tiles.png",
+			"type": "png",
+			"width": 256,
+			"height": 48,
+			"folder": "Other graphics",
+			"label": "CPC: src_tiles"
+		}
+	]
+}
