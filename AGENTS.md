@@ -103,6 +103,9 @@ set mode=1        REM CPC: 1 (4 colores) | 0 (2 colores)
   en CPC, `.tap` en ZX).
 - `comp.bat justcompile`: sólo compila, sin reconvertir recursos.
 - `comp.bat noclean` / `comp.bat x noclean`: no borra los `.bin` intermedios.
+- `games/papaya` y `games/tb` reciben la máquina: `comp.bat [zx|cpc] [justcompile]
+  [noclean]` (`cpc` si no se dice; Papaya es sólo CPC). Su `comp.sh` hace lo mismo en
+  Linux, con las herramientas nativas de `$MK1_TOOLS`.
 
 Líneas de compilación:
 
@@ -522,13 +525,15 @@ API que el motor usa de ella:
   `tiles_tocados`, `tiles_tocados_ptr`, `posiciones_pantalla`,
   `posiciones_super_buffer`, `posicion_inicial_area_visible`,
   `posicion_inicial_superbuffer`, `ancho_pantalla_bytes`,
-  `alto_pantalla_bytes`, `ancho_pantalla_bytes_visible` y `behindtilemasks`.
+  `alto_pantalla_bytes` y `ancho_pantalla_bytes_visible`.
 - `behindtilemasks` **sólo se usa con la variante FG** (`PASARPORDETRAS`): son
   256 bytes, uno por tile, que la librería lee para saber qué tiles del
   fondo son "en primer plano" (1) y por debajo de los sprites (0 = normal).
-  **La tabla la pone el juego**, en la etiqueta `.behindtilemasks` de
-  `dev/system/tilemap_conf.asm`; el esqueleto de `src/` la deja vacía porque
-  enlaza con la variante normal. Ver el capítulo 9 del manual.
+  **La tabla la pone el juego**, en su archivo `dev/behindtilemasks.h`
+  (`#asm` con `XDEF behindtilemasks` y la etiqueta `.behindtilemasks`), que
+  `cpc.h` incluye con `CPC_BEHIND_TILES` en `config.h`. El esqueleto de `src/`
+  no la tiene porque enlaza con la variante normal. Ver el capítulo 9 del
+  manual y `games/papaya`.
 - `dev/cpc.h` exporta `viewport_x`/`viewport_y` (clipping) e importa con `LIB`
   `cpc_KeysData`, `cpc_UpdTileTable`, `cpc_InvalidateRect`, `cpc_TestKeyboard`.
 

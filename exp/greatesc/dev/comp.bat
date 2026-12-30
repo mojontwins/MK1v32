@@ -4,7 +4,7 @@ rem
 rem Before building: open ..\apor\greatesc.apor in Aportador and press Exportar
 rem (CTRL+E). That writes ..\map\mapa.map, ..\enems\enems.ene and ..\map\behs.txt.
 rem If you changed tile behaviours, copy behs.txt into comportamiento_tiles in
-rem config.h (comp.sh does that automatically on Linux).
+rem config.h. comp.sh does the same on Linux.
 
 set game=greatesc
 set om=speccy
@@ -22,8 +22,11 @@ if [%1]==[justcompile] goto :compile
 ..\utils\png2scr.exe ..\gfx\%om%\marco.png ..\gfx\%om%\marco.scr > nul
 ..\utils\png2scr.exe ..\gfx\%om%\ending.png ..\gfx\%om%\ending.scr > nul
 ..\utils\png2scr.exe ..\gfx\%om%\loading.png loading.bin > nul
+if exist titlec.bin del titlec.bin
 ..\utils\zx0.exe ..\gfx\%om%\title.scr titlec.bin > nul
+if exist marcoc.bin del marcoc.bin
 ..\utils\zx0.exe ..\gfx\%om%\marco.scr marcoc.bin > nul
+if exist endingc.bin del endingc.bin
 ..\utils\zx0.exe ..\gfx\%om%\ending.scr endingc.bin > nul
 
 :compile

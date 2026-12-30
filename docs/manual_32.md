@@ -809,6 +809,8 @@ Al principio de `config.h` están las opciones de sonido:
     //#define SFX_MIN_SLICE             1500    // ZX: with SFX_IDLE_PLAYER, minimum sound per frame (~21 T-states units)
     //#define WYZ_FX_CHANNEL            0       // CPC: effects over channel A (drums on B), as the original
     //#define WYZ_SONG_BUFFER           0x8DB0  // CPC: biggest song unpacked (title, 579 bytes) ends at 0x9000
+    //#define WYZ_CUSTOM_NOTES                  // CPC: the game's note table, in wyz/notas.h
+    //#define WYZ_CUSTOM_EFFECTS_TABLE          // CPC: TABLA_EFECTOS is in wyz/efectos.h (more than 10 effects)
 ```
 
 * `MODE_128K_DUAL` (ZX): la misma cinta sirve para 48K y 128K. En un 128K suenan música
@@ -841,6 +843,14 @@ Al principio de `config.h` están las opciones de sonido:
   `0x8800`. Tiene que caber la canción más grande, descomprimida, antes de `0x9000`, donde
   empieza el superbuffer. Si tus canciones son pequeñas, súbelo y ganas memoria por
   debajo.
+
+* `WYZ_CUSTOM_NOTES` (CPC): la tabla de notas del reproductor (`DATOS_NOTAS`) es la del
+  juego, en `dev/wyz/notas.h`: líneas `defw` que `wyz/wyz_player.h` incluye dentro de su
+  `#asm`. Sin ella, la de MK1.
+
+* `WYZ_CUSTOM_EFFECTS_TABLE` (CPC): `wyz/wyz_player.h` no pone `TABLA_EFECTOS` (la de MK1
+  tiene los efectos 0-9): la pone el juego en `dev/wyz/efectos.h`, con los que tenga.
+  `exp/sa2` usa las dos.
 
 ## II. Tipo de motor
 
@@ -1104,6 +1114,8 @@ Ver el capítulo 9.
     //#define TEXT_A                     71       // (Speccy only) text atribute.
     //#define CPC_TEXT_NEWLINE                    // (CPC) draw_text: '%' is a new line, as on the ZX (else it's char 37)
     //#define CPC_CORTINA                         // (CPC, MODE_0) cortina () slides the screen out to black, as on the ZX (else nothing)
+    //#define CPC_BEHIND_TILES                    // (CPC, links cpcrslib_fg_mt) The tiles drawn over the sprites: behindtilemasks.h
+    //#define TITLE_VERSION_Y            12       // Row of the version text in the title screen (12 if undefined)
 ```
 
 `VIEWPORT_X` y `VIEWPORT_Y` son las coordenadas **en caracteres** de la esquina superior
@@ -1125,6 +1137,13 @@ anteriores (hay juegos que lo usan como gráfico).
 `CPC_CORTINA` (CPC, modo 0): `cortina ()`, que el motor llama al terminar la partida,
 borra la pantalla hacia negro como en Spectrum. Sin esta opción, en CPC no hace nada, como
 en las versiones anteriores.
+
+`CPC_BEHIND_TILES` (CPC, con la variante "fg" de la librería): incluye
+`dev/behindtilemasks.h`, la tabla de los tiles que se pintan por delante de los sprites.
+Ver el capítulo 9.
+
+`TITLE_VERSION_Y`: la fila del texto de versión en la pantalla de título del esqueleto.
+Sin definir, 12. Trabajo Basura la pone en 15, debajo de su logo.
 
 ## Efectos gráficos
 
@@ -2007,24 +2026,29 @@ el símbolo `behindtilemasks`:
 * `0` → tile normal: el sprite se dibuja por delante.
 * `1` → tile en primer plano: el sprite se dibuja por detrás.
 
-Esa tabla **no la pone la librería: la pone el juego**. El sitio es
-`dev/system/tilemap_conf.asm`, en la etiqueta `.behindtilemasks`:
+Esa tabla **no la pone la librería: la pone el juego**, en su archivo
+`dev/behindtilemasks.h`, que `cpc.h` incluye si en `config.h` activas
+`CPC_BEHIND_TILES`:
 
-```asm
-    .behindtilemasks
-    XDEF behindtilemasks
-    ; TODO: generate this automaticly
-        defb 0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
-        ...                                ; 256 bytes en total
+```c
+// dev/behindtilemasks.h
+#asm
+	XDEF behindtilemasks
+	.behindtilemasks
+		defb 0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+		...                                ; 256 bytes en total
+#endasm
 ```
 
-Los juegos que usan la variante "fg" (**Papaya** y **Sir Ababol**) rellenan esa tabla
-con los tiles que deben quedar por delante de los sprites. Los juegos que enlazan con
+Los juegos que usan la variante "fg" (**Papaya** y **Sir Ababol**) ponen en esa tabla
+los tiles que deben quedar por delante de los sprites. Los juegos que enlazan con
 la variante normal no necesitan la tabla: la librería no la mira.
 
-**Ojo**: el esqueleto de `src/dev/system/tilemap_conf.asm` deja la etiqueta **sin
-datos** (sólo el `TODO`), porque el esqueleto enlaza con la variante normal. Si vas a
-usar la variante "fg", tienes que rellenar los 256 bytes.
+**Ojo**: el esqueleto de `src/` no tiene `behindtilemasks.h` y deja
+`CPC_BEHIND_TILES` comentado, porque enlaza con la variante normal. Si vas a usar la
+variante "fg" (`-lcpcrslib_fg_mt` en la línea de `zcc`), crea el archivo con sus 256
+bytes y activa la opción; sin ella, el enlazado falla. `games/papaya` es el ejemplo
+(`games/ababol` sigue con su motor antiguo, con la tabla en su `tilemap_conf.asm`).
 
 ## El loader
 
@@ -2045,6 +2069,11 @@ El CPC usa un loader de dos etapas, ensamblado con `pasmo` y empaquetado en un `
 Los dos ficheros se generan a partir de las plantillas `*-orig` con `imanol.exe`, que
 sustituye `%%%scrc_size%%%`, `%%%mainbin_size%%%`, `%%%loader_size%%%` y
 `%%%loader_mode%%%`.
+
+Los colores del borde mientras carga son `COLORES_CARGA` en `loadercpc.asm-orig`
+(`$564e` si no se dice otra cosa). Un juego pone los suyos al ensamblar el loader, en su
+`comp.bat`: `pasmo --equ COLORES_CARGA=445Fh system\loadercpc.asm loader.bin` (así lo
+hace Trabajo Basura).
 
 ---
 
@@ -2100,6 +2129,19 @@ esqueleto (`src/dev/msc4i.h`), que es el que va con esta versión del compilador
 
 En Linux, `env/update-msc4.sh CARPETA` compila `msc4` y lo deja en esa carpeta, que es la
 que se pone en `MK1_TOOLS` para los `comp.sh`.
+
+### Linux: `$MK1_TOOLS`
+
+Los `comp.sh` hacen los mismos pasos que su `comp.bat`, con herramientas nativas que
+buscan en `$MK1_TOOLS`:
+
+* las de MK1 (`ts2bin`, `sprcnv`, `sprcnv2`, `png2scr`, `mapcnv`, `ene2h`, `mkts_om`,
+  `imanol`, `sfxcnv`, `printsize`, `rle*map_sp`, `cpctape`, `cpcdsk`), compiladas desde
+  los `.bas` de `src/utils` con `exp/linuxtools/build_mk1_tools.sh`;
+* `msc4`, con `env/update-msc4.sh`;
+* `zx0`, `zx7`, `pasmo`, `cpctbin2sna`, `cpc2cdt`, `wyzTrackerParser` y `mktap`, las de la
+  Churrera. `mktap` hace las cintas de ZX (su cargador BASIC es el suyo, no
+  `system/loader.bas`); para las de 128K de Uwol y Nanako necesita su opción `-h`.
 
 En el repositorio de msc4 hay además herramientas de apoyo: `decodeFromTextBin.bas`
 (decodifica un `text.bin` a texto legible) y `jumptable_msc.bas` (ayuda a generar tablas

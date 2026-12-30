@@ -134,9 +134,6 @@
 	
 ;Rutinas para transferir bloques independientes a la pantalla
 	
-.behindtilemasks
-XDEF behindtilemasks
-; TODO: generate this automaticly
-
-;; ADD 256 byte 0 = normal 1 = behind for each tile.
+;; behindtilemasks (cpcrslib_fg_mt: 256 bytes, 0 = normal 1 = behind for each tile)
+;; is a game file: behindtilemasks.h, with CPC_BEHIND_TILES in config.h.
 	

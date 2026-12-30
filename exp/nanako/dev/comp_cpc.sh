@@ -4,9 +4,8 @@
 # The graphics are placeholders made from the original CPC ones (tools/nanako_conv.py),
 # pen 0 is the sprites' transparent colour. The songs are the original's (tools/nanako_music.py).
 #
-# Needs: the MK1 z88dk for Linux in PATH and the MK1 tools built for Linux in
-# $MK1_TOOLS (ene2h, mkts_om, cpctape, cpcdsk). zx0, the snapshot and the LUT
-# are the Python versions in ../tools.
+# Needs: the MK1 z88dk for Linux in PATH and the native tools in $MK1_TOOLS
+# (ene2h, mkts_om, zx0, pasmo, printsize, cpctbin2sna, cpctape, cpcdsk).
 #
 #   ./comp_cpc.sh               convert resources + compile + snapshot, tape, disk
 #   ./comp_cpc.sh justcompile
@@ -14,7 +13,6 @@
 set -e
 game=nanako_cpc
 T=${MK1_TOOLS:-../utils}
-PY=${PYTHON:-python3}
 G=../gfx/cpc
 OM="platform=cpc cpcmode=0 pal=$G/pal.png"
 
@@ -30,23 +28,25 @@ if [ "$1" != "justcompile" ]; then
 	$T/mkts_om platform=cpc mode=palsasassembly in=$G/pal.png prefix=my_inks out=cpc/pal.h silent > /dev/null
 	for s in title marco ending; do
 		$T/mkts_om $OM mode=superbuffer in=$G/$s.png out=$s.bin silent > /dev/null
-		$PY ../tools/zx0.py $s.bin ${s}c_cpc.bin > /dev/null
+		$T/zx0 -f $s.bin ${s}c_cpc.bin > /dev/null
 	done
-	$PY ../tools/defb2bin.py system/cpc_TrPixLutM0.asm trpixlut.bin
+	$T/pasmo system/cpc_TrPixLutM0.asm trpixlut.bin > /dev/null
 	for m in ../ogt/nanako_*.mus; do
-		$PY ../tools/zx0.py $m $m.bin > /dev/null
+		$T/zx0 -f $m $m.bin > /dev/null
 	done
-	$PY ../tools/zx0.py trpixlut.bin trpixlutc.bin > /dev/null
+	$T/zx0 -f trpixlut.bin trpixlutc.bin > /dev/null
 fi
 
 echo "Compiling"
 zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcrslib_mt -o $game.bin system/tilemap_conf.asm churromain.c -DCPC -DMODE_0
-$PY ../tools/mksna.py $game.bin 0x400 -pc 0x400 -o $game.sna > /dev/null
-echo "Output: $game.sna ($(wc -c < $game.bin) bytes, 0400-$(printf %04X $((1024 + $(wc -c < $game.bin)))))"
+$T/printsize $game.bin
+rm -f $game.sna
+$T/cpctbin2sna $game.bin 0x400 -pc 0x400 -o $game.sna > /dev/null
+echo "Output: $game.sna"
 
 # Tape: system/nkpre.asm (firmware file, RUN"") loads system/nkloader.asm (raw) at
 # BA00, which loads the game (zx0, raw) and unpacks it to 0400. Disk: RUN"NANAKO
-$PY ../tools/zx0.py $game.bin main.zx0 > /dev/null
+$T/zx0 -f $game.bin main.zx0 > /dev/null
 MAIN=$(wc -c < main.zx0)
 printf "\tdefc MAIN_SIZE = %d\n\tdefc LOADER_SIZE = 0\n" $MAIN > system/sizes.inc
 (cd system && z80asm -b nkloader.asm)

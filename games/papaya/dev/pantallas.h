@@ -50,7 +50,7 @@ void title_screen (void) {
 		cpc_ShowTileMap (1);
 	#endif
 	
-	draw_text (12, 12, 
+	draw_text (12, TITLE_VERSION_Y, 
 		#ifndef CPC 
 			4,
 		#endif

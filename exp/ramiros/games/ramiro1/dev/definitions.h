@@ -43,6 +43,10 @@
 #define THRUST_UP 				4
 #define THRUST_DOWN 			8
 
+#ifndef TITLE_VERSION_Y
+	#define TITLE_VERSION_Y 	12 		// Row of the version text in the title screen
+#endif
+
 #ifndef PLAYER_JUMP_FRAMES
 	#define PLAYER_JUMP_FRAMES 8		// jump: frames of thrust while UP is held
 #endif

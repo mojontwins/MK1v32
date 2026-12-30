@@ -41,8 +41,9 @@ La librería no es autonomous: usa símbolos que le aporta el juego.
   `posiciones_pantalla`, `posiciones_super_buffer`,
   `posicion_inicial_area_visible`, `posicion_inicial_superbuffer`,
   `ancho_pantalla_bytes`, `alto_pantalla_bytes`,
-  `ancho_pantalla_bytes_visible` y `behindtilemasks` (éste último, sólo en la
-  variante FG; ver más abajo).
+  `ancho_pantalla_bytes_visible`.
+* `dev/behindtilemasks.h` (sólo en la variante FG, con `CPC_BEHIND_TILES` en
+  `config.h`) exporta `behindtilemasks`; ver más abajo.
 * `dev/cpc.h` exporta `viewport_x` y `viewport_y`, que se usan para el
   *clipping* (`CHURRERA_CLIPPING`).
 * `dev/cpc.h` importa con `LIB`: `cpc_KeysData`, `cpc_UpdTileTable`,
@@ -58,19 +59,21 @@ saberlo, lee una tabla de **256 bytes, uno por tile**, en el símbolo
 * `0` → tile normal: el sprite va por delante.
 * `1` → tile en primer plano: el sprite va por detrás.
 
-La tabla **la pone el juego**, en `dev/system/tilemap_conf.asm`:
+La tabla **la pone el juego**, en `dev/behindtilemasks.h`, que `cpc.h`
+incluye con `CPC_BEHIND_TILES` en `config.h`:
 
-```asm
-    .behindtilemasks
-    XDEF behindtilemasks
-    ; TODO: generate this automaticly
-        defb 0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
-        ...                                ; 256 bytes
+```c
+#asm
+	XDEF behindtilemasks
+	.behindtilemasks
+		defb 0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0
+		...                                ; 256 bytes
+#endasm
 ```
 
 Los juegos que usan la variante "fg" (**Papaya** y **Sir Ababol**) la
-rellenan. Los que usan la variante normal no la necesitan: la librería no
-la mira. El esqueleto de `src/` la deja vacía, porque enlaza con la
+ponen. Los que usan la variante normal no la necesitan: la librería no
+la mira. El esqueleto de `src/` no la tiene, porque enlaza con la
 variante normal.
 
 ## Variantes

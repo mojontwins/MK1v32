@@ -72,7 +72,7 @@ void title_screen (void) {
 	#endif
 	
 	#if !defined CHR_MAPPED_TILES && !defined NO_TITLE_VERSION 	// (CHR_MAPPED_TILES: maybe no font)
-		draw_text (12, 12, 
+		draw_text (12, TITLE_VERSION_Y, 
 			#ifndef CPC 
 				4,
 			#endif

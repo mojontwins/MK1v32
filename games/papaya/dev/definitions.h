@@ -43,6 +43,10 @@
 #define THRUST_UP 				4
 #define THRUST_DOWN 			8
 
+#ifndef TITLE_VERSION_Y
+	#define TITLE_VERSION_Y 	12 		// Row of the version text in the title screen
+#endif
+
 #ifdef CPC
 	#define BASE_TILEMAP 		0x0100
 	#ifndef WYZ_SONG_BUFFER

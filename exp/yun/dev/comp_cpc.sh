@@ -4,8 +4,7 @@
 #
 # Needs: the MK1 z88dk for Linux in PATH and the MK1 tools built for Linux
 # (FreeBASIC) in $MK1_TOOLS: mkts_om, mapcnv, ene2h (the versions with the `bin`
-# option). zx0 and cpctbin2sna have Python stand-ins in ../tools (set ZX0 to use
-# a native zx0 instead).
+# option), zx0, printsize and cpctbin2sna.
 #
 #   ./comp_cpc.sh [1|2]              convert resources + compile + snapshot of that load (1)
 #   ./comp_cpc.sh [1|2] justcompile  (justcompile: with the resources last converted for that load)
@@ -24,8 +23,6 @@ case $YUN_LOAD in
 esac
 CELLS=32
 T=${MK1_TOOLS:-../utils}
-PY=${PYTHON:-python3}
-ZX0=${ZX0:-"$PY ../tools/zx0.py"}
 
 cd "$(dirname "$0")"
 
@@ -33,7 +30,7 @@ if [ "$1" != "justcompile" ]; then
 	echo "Converting resources"
 	# Patterns + tile maps: cpc/patterns.bin, cpc/tsx_tmaps.bin, cpc/lvlN_tmaps.bin (gfx/cpc/tilesN.spt)
 	$T/mkts_om platform=cpc mode=scripted in=../gfx/cpc/tiles$YUN_LOAD.spt > /dev/null
-	$ZX0 cpc/patterns.bin cpc/patterns.zx0 > /dev/null
+	$T/zx0 -f cpc/patterns.bin cpc/patterns.zx0 > /dev/null
 	# Fixed sprite cells, in the binary
 	$T/mkts_om platform=cpc cpcmode=0 pal=../gfx/cpc/pal_cnvspr.png mode=sprites in=../gfx/cpc/sprites.png out=cpc/sprites.bin max=$CELLS silent > /dev/null
 	# Palettes: palN.png (title and ending: my_inks), per level background inks, sprite inks
@@ -57,8 +54,8 @@ if [ "$1" != "justcompile" ]; then
 		size=$(wc -c < cpc/lvl${n}_area.bin); want=$((SCREENS * 105 + locks * 4 + 64))
 		if [ $size -ne $want ]; then echo "ERROR: cpc/lvl${n}_area.bin is $size bytes, should be $want: are mapcnv and ene2h the versions with \`bin\` (utils/*.bas)?"; exit 1; fi
 		$T/mkts_om platform=cpc cpcmode=0 pal=../gfx/cpc/pal_cnvspr.png mode=sprites in=../gfx/cpc/sprites$n.png out=cpc/lvl${n}_spr.bin max=12 silent > /dev/null
-		$ZX0 cpc/lvl${n}_area.bin cpc/lvl${n}_area.zx0 > /dev/null
-		$ZX0 cpc/lvl${n}_spr.bin cpc/lvl${n}_spr.zx0 > /dev/null
+		$T/zx0 -f cpc/lvl${n}_area.bin cpc/lvl${n}_area.zx0 > /dev/null
+		$T/zx0 -f cpc/lvl${n}_spr.bin cpc/lvl${n}_spr.zx0 > /dev/null
 		rm cpc/lvl${n}_map.bin cpc/lvl${n}_ene.bin cpc/lvl${n}_ene.h cpc/lvl${n}_area.bin cpc/lvl${n}_spr.bin
 	done
 	# Screens
@@ -66,7 +63,7 @@ if [ "$1" != "justcompile" ]; then
 	for s in title ending; do
 		f=$s; [ $s = ending ] && f=ending$YUN_LOAD
 		$T/mkts_om platform=cpc cpcmode=0 pal=../gfx/cpc/pal$YUN_LOAD.png mode=superbuffer in=../gfx/cpc/$f.png out=cpc/$s.bin silent > /dev/null
-		$ZX0 cpc/$s.bin ${s}c_cpc.bin > /dev/null
+		$T/zx0 -f cpc/$s.bin ${s}c_cpc.bin > /dev/null
 		rm cpc/$s.bin
 	done
 	mkdir -p cpc/load$YUN_LOAD
@@ -82,7 +79,9 @@ cp cpc/load$YUN_LOAD/endingc_cpc.bin .
 
 echo "Compiling"
 zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcdirty -o ${game}c.bin churromain.c -DCPC -DMODE_0 -DCPC_DIRTY -DYUN_LOAD=$YUN_LOAD $YUNFLAGS
-$PY ../tools/mksna.py ${game}c.bin 0x400 -pc 0x400 -o $game$YUN_LOAD.sna > /dev/null
+$T/printsize ${game}c.bin
+rm -f $game$YUN_LOAD.sna
+$T/cpctbin2sna ${game}c.bin 0x400 -pc 0x400 -o $game$YUN_LOAD.sna > /dev/null
 size=$(wc -c < ${game}c.bin)
 # Songs are unpacked to WYZ_SONG_BUFFER (config.h if set there, else definitions.h),
 # which must leave room up to 9000 for the biggest .mus; the binary must end below it.

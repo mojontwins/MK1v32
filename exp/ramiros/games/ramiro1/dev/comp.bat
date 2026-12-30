@@ -2,7 +2,7 @@
 rem MTE MK1 v3.2 - Ramiro 1 - Windows build
 rem   comp.bat zx [justcompile]     ZX Spectrum 48K (.tap)
 rem   comp.bat cpc [justcompile]    Amstrad CPC, mode 1, placeholder gfx (.cdt / .sna)
-rem Linux: comp.sh (ZX) and comp_cpc.sh (CPC).
+rem Linux: comp.sh [zx|cpc] [justcompile] does the same (comp_cpc.sh = comp.sh cpc).
 rem Map, enemies and behaviours: export apor\ramiro1.apor from Aportador first
 rem (and copy behs.txt into comportamiento_tiles in config.h).
 
@@ -25,7 +25,9 @@ if [%om%]==[cpc] goto :cpcgfx
 ..\utils\png2scr.exe ..\gfx\speccy\title.png ..\gfx\speccy\title.scr  > nul
 ..\utils\png2scr.exe ..\gfx\speccy\ending.png ..\gfx\speccy\ending.scr  > nul
 ..\utils\png2scr.exe ..\gfx\speccy\loading.png loading.bin  > nul
+if exist titlec.bin del titlec.bin
 ..\utils\zx0.exe ..\gfx\speccy\title.scr titlec.bin  > nul
+if exist endingc.bin del endingc.bin
 ..\utils\zx0.exe ..\gfx\speccy\ending.scr endingc.bin  > nul
 goto :compile
 
@@ -36,7 +38,9 @@ goto :compile
 ..\utils\mkts_om.exe platform=cpc mode=palsasassembly in=..\gfx\cpc\pal.png prefix=my_inks out=cpc\pal.h silent > nul
 ..\utils\mkts_om.exe platform=cpc cpcmode=%mode% pal=..\gfx\cpc\pal.png mode=superbuffer in=..\gfx\cpc\ending.png out=ending.bin silent > nul
 ..\utils\mkts_om.exe platform=cpc cpcmode=%mode% pal=..\gfx\cpc\pal.png mode=superbuffer in=..\gfx\cpc\title.png out=title.bin silent > nul
+if exist titlec.bin del titlec.bin
 ..\utils\zx0.exe title.bin titlec.bin > nul
+if exist endingc.bin del endingc.bin
 ..\utils\zx0.exe ending.bin endingc.bin > nul
 
 :compile
@@ -61,6 +65,7 @@ goto :end
 
 :cpc
 ..\utils\pasmo.exe system\cpc_TrPixLutM%mode%.asm trpixlut.bin
+if exist trpixlutc.bin del trpixlutc.bin
 ..\utils\zx0.exe trpixlut.bin trpixlutc.bin > nul 2> nul
 
 zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcrslib_mt -o %game%.bin system\tilemap_conf.asm msc4i.asm churromain.c -DCPC -DMODE_%mode% > nul
@@ -72,7 +77,9 @@ del %game%.sna > nul 2> nul
 echo Output: %game%.sna
 
 ..\utils\mkts_om.exe platform=cpc cpcmode=0 pal=..\gfx\cpc\pal_loading.png mode=scr in=..\gfx\cpc\loading.png out=loading.bin silent > nul
+if exist loading.c.bin del loading.c.bin
 ..\utils\zx7.exe loading.bin loading.c.bin > nul
+if exist %game%.c.bin del %game%.c.bin
 ..\utils\zx7.exe %game%.bin %game%.c.bin > nul
 ..\utils\imanol.exe in=system\loadercpc.asm-orig out=system\loadercpc.asm scrc_size=?loading.c.bin mainbin_size=?%game%.c.bin loading_palette=!..\gfx\cpc\pal_loading.png loader_mode=0 > nul
 ..\utils\pasmo.exe system\loadercpc.asm loader.bin  > nul

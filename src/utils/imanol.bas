@@ -6,6 +6,13 @@
 #include "file.bi"
 #include "cmdlineparser.bi"
 
+' mkts_om is called by name, next to this executable
+#ifdef __FB_WIN32__
+	Const MKTS_OM = "/mkts_om.exe"
+#else
+	Const MKTS_OM = "/mkts_om"
+#endif
+
 Sub usage
 	Print "usage:"
 	Print 
@@ -132,7 +139,7 @@ While Not Eof (fIn)
 			ElseIf Left (replace, 1) = "!" Then
 				replace = Right (replace, Len (replace) - 1)
 				fPipe = FreeFile
-				open pipe (Exepath & "/mkts_om.exe platform=cpc mode=outputpal in=" & replace & " silent") For Input As fPipe
+				open pipe (Exepath & MKTS_OM & " platform=cpc mode=outputpal in=" & replace & " silent") For Input As fPipe
 				Line Input #fPipe, replace
 				Close fPipe
 				Print "    Replacing with  " & replace

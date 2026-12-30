@@ -5,8 +5,10 @@
 #
 #   FREEBASIC_DIR  FreeBASIC-1.10.1-linux-x86_64 (unpacked)
 #   MK1_UTILS_DIR  mk1v32/src/utils (the .bas/.bi sources)
-#   OUT_DIR        where the programs go (ts2bin, sprcnv2, png2scr, mapcnv, ene2h, mkts_om,
-#                  rle44map_sp, rle53map_sp, rle62map_sp, cpctape, cpcdsk)
+#   OUT_DIR        where the programs go (ts2bin, sprcnv, sprcnv2, png2scr, mapcnv, ene2h,
+#                  mkts_om, imanol, sfxcnv, printsize, rle44map_sp, rle53map_sp,
+#                  rle62map_sp, cpctape, cpcdsk): $MK1_TOOLS. msc4 is env/update-msc4.sh's;
+#                  zx0, zx7, pasmo, cpctbin2sna, cpc2cdt and mktap are the Churrera's.
 #
 # Two shims are built first:
 #  * libtinfo.so.5: this fbc binary wants ncurses 5 symbols; modern systems
@@ -38,6 +40,7 @@ cp "$SRC"/*.bas "$SRC"/*.bi "$OUT/src/"
 cd "$OUT/src"
 FBC="env LD_LIBRARY_PATH=$LIB $FB/bin/fbc -p $LIB"
 $FBC -l png16 -x ../ts2bin  ts2bin.bas
+$FBC -l png16 -x ../sprcnv sprcnv.bas
 $FBC -l png16 -x ../sprcnv2 sprcnv2.bas
 $FBC -l png16 -x ../png2scr png2scr.bas
 $FBC -x ../mapcnv mapcnv.bas
@@ -46,9 +49,12 @@ for t in cpctape cpcdsk; do
 	if [ -f $t.bas ]; then $FBC -x ../$t $t.bas cmdlineparser.bas; fi
 done
 $FBC -l png16 -x ../mkts_om mkts_om.bas cmdlineparser.bas mtparser.bas
+$FBC -x ../imanol imanol.bas cmdlineparser.bas
+$FBC -x ../sfxcnv sfxcnv.bas cmdlineparser.bas
+$FBC -x ../printsize printsize.bas
 for r in rle44map_sp rle53map_sp rle62map_sp; do
 	[ -f $r.bas ] && $FBC -x ../$r $r.bas cmdlineparser.bas mtparser.bas
 done
-echo "Built: $(cd .. && ls ts2bin sprcnv2 png2scr mapcnv ene2h mkts_om rle*map_sp cpctape cpcdsk 2>/dev/null | tr '\n' ' ')"
+echo "Built: $(cd .. && ls ts2bin sprcnv sprcnv2 png2scr mapcnv ene2h mkts_om imanol sfxcnv printsize rle*map_sp cpctape cpcdsk 2>/dev/null | tr '\n' ' ')"
 # Note: Linux is case sensitive and comp.bat files were written on Windows:
 # check the case of map/enems/gfx file names (games/papaya/map has mapa.MAP).

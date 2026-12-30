@@ -1173,23 +1173,27 @@ nonewblack:
 	.ENVOLVENTE_BACK defb 0 ;.defb BACKUP DE LA FORMA DE LA ENVOLENTE	
 
 	.DATOS_NOTAS
-		// SA2 ONLY: the note table of the original (cpcwyzlib), 76 notes
+	#ifdef WYZ_CUSTOM_NOTES
+		// The game's note table
+		#include "wyz/notas.h"
+	#else
 		defw 	0x0000, 0x0000
-		defw 	1053,994,938,886,836,789,745,703,663,626
-		defw 	591,558,526,497,469,443,418,394,372,351
-		defw 	331,313,295,279,263,248,234,221,209,197
-		defw 	186,175,165,156,147,139,131,124,117,110
-		defw 	104,98,93,87,82,78,73,69,65,62
-		defw 	58,55,52,49,46,43,41,39,36,34
-		defw 	32,31,29,27,26,24,23,21,20,19
-		defw 	18,17,16,15,14,13
-		// SA2 ONLY END
+		defw 	964,910,859,811,766,722,682,644,608,573
+		defw 	541,511,482,455,430,405,383,361,341,322
+		defw 	304,287,271,255,241,228,215,203,191,180
+		defw 	170,161,152,143,135,128,121,114,107,101
+		defw 	96,90,85,81,76,72,68,64,60,57
+		defw 	54,51,48,45,43,40,38,36,34,32
+	#endif
 
 	.TABLA_SONG
 		defw 	WYZ_SONG_BUFFER
 
-	// SA2 ONLY: TABLA_EFECTOS is in efectos.h (Sir Ababol 2 has 12 effects)
-	// SA2 ONLY END
+	#ifndef WYZ_CUSTOM_EFFECTS_TABLE
+	.TABLA_EFECTOS
+		defw 	EFECTO0, EFECTO1, EFECTO2, EFECTO3, EFECTO4, EFECTO5, EFECTO6, EFECTO7
+		defw	EFECTO8, EFECTO9
+	#endif
 
 	.LINE_COUNTER
 		defb 0

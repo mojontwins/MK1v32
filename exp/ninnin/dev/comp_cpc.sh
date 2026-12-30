@@ -4,8 +4,7 @@
 #
 # Needs: the MK1 z88dk for Linux in PATH and the MK1 tools built for Linux
 # (FreeBASIC) in $MK1_TOOLS: mkts_om, rle44map_sp (with keepempty and
-# maxlocks), ene2h (with bin). zx0 and cpctbin2sna have Python stand-ins in
-# ../tools (set ZX0 to use a native zx0 instead).
+# maxlocks), ene2h (with bin), zx0, printsize and cpctbin2sna.
 #
 #   ./comp_cpc.sh [1|2]                convert resources + compile + snapshot of that load (1)
 #   ./comp_cpc.sh [1|2] justcompile
@@ -25,8 +24,6 @@ case $NN_LOAD in
 	2) LEVELS="5 6 7 8 9" ;;
 esac
 T=${MK1_TOOLS:-../utils}
-PY=${PYTHON:-python3}
-ZX0=${ZX0:-"$PY ../tools/zx0.py"}
 G=../gfx/cpc
 M="platform=cpc cpcmode=1 pal=$G/pal.png"
 
@@ -38,7 +35,7 @@ if [ "$1" != "justcompile" ]; then
 	$T/mkts_om $M mode=chars in=$G/font.png out=cpc/font.bin silent > /dev/null
 	$T/mkts_om $M mode=strait2x2 in=$G/work.png out=cpc/work.bin silent > /dev/null
 	cat cpc/font.bin cpc/work.bin > cpc/patterns.bin
-	$ZX0 cpc/patterns.bin cpc/patterns.zx0 > /dev/null
+	$T/zx0 -f cpc/patterns.bin cpc/patterns.zx0 > /dev/null
 	rm cpc/font.bin cpc/work.bin
 	# Fixed sprite cells, in the binary
 	$T/mkts_om $M mode=sprites in=$G/sprites.png out=cpc/sprites.bin max=12 silent > /dev/null
@@ -58,23 +55,25 @@ if [ "$1" != "justcompile" ]; then
 		if [ $size -gt $MAPMAX ]; then echo "ERROR: level $n map is $size bytes, NN_MAP_MAX is $MAPMAX"; exit 1; fi
 		$T/ene2h ../enems/level$n.ene cpc/lvl${n}_ene.h bin=cpc/lvl${n}_ene.bin screens=$SCREENS > /dev/null
 		cat cpc/lvl$n.locks.bin cpc/lvl${n}_ene.bin cpc/lvl$n.map.bin > cpc/area.bin
-		$ZX0 cpc/area.bin cpc/lvl${n}_area.zx0 > /dev/null
+		$T/zx0 -f cpc/area.bin cpc/lvl${n}_area.zx0 > /dev/null
 		$T/mkts_om $M mode=sprites in=$G/sprites$n.png out=cpc/spr.bin max=16 silent > /dev/null
-		$ZX0 cpc/spr.bin cpc/lvl${n}_spr.zx0 > /dev/null
+		$T/zx0 -f cpc/spr.bin cpc/lvl${n}_spr.zx0 > /dev/null
 		rm cpc/lvl$n.locks.bin cpc/lvl$n.map.bin cpc/lvl${n}_ene.h cpc/lvl${n}_ene.bin cpc/area.bin cpc/spr.bin
 	done
 	# Screens
 	# (DIRECT_TO_PLAY: the title has the frame; one ending for every load)
 	for s in title ending; do
 		$T/mkts_om $M mode=superbuffer in=$G/$s.png out=cpc/$s.bin silent > /dev/null
-		$ZX0 cpc/$s.bin ${s}c.bin > /dev/null
+		$T/zx0 -f cpc/$s.bin ${s}c.bin > /dev/null
 		rm cpc/$s.bin
 	done
 fi
 
 echo "Compiling"
 zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcdirty -o ${game}.bin churromain.c -DCPC -DMODE_1 -DCPC_DIRTY -DNN_LOAD=$NN_LOAD $NNFLAGS
-$PY ../tools/mksna.py ${game}.bin 0x400 -pc 0x400 -o $game$NN_LOAD.sna > /dev/null
+$T/printsize ${game}.bin
+rm -f $game$NN_LOAD.sna
+$T/cpctbin2sna ${game}.bin 0x400 -pc 0x400 -o $game$NN_LOAD.sna > /dev/null
 size=$(wc -c < ${game}.bin)
 echo "Output: $game$NN_LOAD.sna ($size bytes, 0400-$(printf %04X $((1024 + size))), must end below 8800)"
 if [ $((1024 + size)) -gt $((0x8800)) ]; then echo "ERROR: the binary runs into 8800"; exit 1; fi

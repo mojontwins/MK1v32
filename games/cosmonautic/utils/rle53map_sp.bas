@@ -55,7 +55,7 @@ Dim As Integer fIn, fOut, xP, yP, x, y, i, j, tLock, locksI, n, cMapI, ctr, tota
 Dim As uByte BigMap (127, 255)
 Dim As uByte cMap (127, 255), scrSizes (127)
 Dim As String*512 cMapAmalgam (127)
-Dim As uByte locks (63)
+Dim As uByte locks (1023)		' Was (63): more than 16 locks (mk1locks) or 32 overflowed it and corrupted the lock table
 Dim As uByte d, dp
 Dim As uByte scrMaps (127)
 Dim As String fileName

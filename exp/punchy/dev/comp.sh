@@ -6,14 +6,12 @@
 #   PNFLAGS="-DPN_TEST_SCR=1 -DPN_TEST_X=4" ./comp.sh cpc justcompile   (start elsewhere, to test)
 #
 # Needs: the MK1 z88dk in PATH and the MK1 tools (mkts_om, mapcnv, ene2h,
-# png2scr) in $MK1_TOOLS (default ../utils). zx0, bas2tap/bin2tap and
-# cpctbin2sna have Python stand-ins in ../tools (set ZX0 to use a native zx0).
+# png2scr, zx0, printsize, cpctbin2sna and the Churrera's mktap) in $MK1_TOOLS
+# (default ../utils).
 
 set -e
 game=punchy
 T=${MK1_TOOLS:-../utils}
-PY=${PYTHON:-python3}
-ZX0=${ZX0:-"$PY ../tools/zx0.py"}
 PF=$1
 [ "$PF" = zx ] || [ "$PF" = cpc ] || { echo "usage: $0 zx|cpc [justcompile]"; exit 1; }
 
@@ -38,14 +36,14 @@ if [ "$2" != "justcompile" ]; then
 		$T/mkts_om $M in=$G/spr_coco.png out=speccy/spr_coco metasize=1,1 size=1,1 > /dev/null
 		for s in title marco ending; do
 			$T/png2scr $G/$s.png $s.scr > /dev/null
-			$ZX0 $s.scr ${s}c.bin > /dev/null
+			$T/zx0 -f $s.scr ${s}c.bin > /dev/null
 			rm $s.scr
 		done
 		$T/png2scr $G/loading.png loading.bin > /dev/null
 	else
 		G=../gfx/cpc
 		$T/mkts_om platform=cpc mode=scripted in=$G/tiles.spt > /dev/null
-		$ZX0 cpc/patterns.bin cpc/patterns.zx0 > /dev/null
+		$T/zx0 -f cpc/patterns.bin cpc/patterns.zx0 > /dev/null
 		M="platform=cpc cpcmode=0 pal=$G/pal_cnvspr.png mode=sprites silent"
 		$T/mkts_om $M in=$G/spr_tall.png out=cpc/spr_tall metasize=2,4 size=8,4 max=27 > /dev/null
 		$T/mkts_om $M in=$G/spr_boom.png out=cpc/spr_boom metasize=2,4 size=1,1 > /dev/null
@@ -57,7 +55,7 @@ if [ "$2" != "justcompile" ]; then
 		$T/mkts_om platform=cpc mode=pals in=$G/pal_cnvspr.png prefix=spr_pal out=cpc/spr_pal silent > /dev/null
 		for s in title marco ending; do
 			$T/mkts_om platform=cpc cpcmode=0 pal=$G/pal.png mode=superbuffer in=$G/$s.png out=cpc/$s silent > /dev/null
-			$ZX0 cpc/$s.bin ${s}c_cpc.bin > /dev/null
+			$T/zx0 -f cpc/$s.bin ${s}c_cpc.bin > /dev/null
 			rm cpc/$s.bin
 		done
 	fi
@@ -66,13 +64,16 @@ fi
 echo "Compiling ($PF)"
 if [ "$PF" = zx ]; then
 	zcc +zx -m -vn -unsigned -zorg=24200 -lsplib2 -o $game.bin churromain.c -DSPECCY $PNFLAGS
-	$PY ../tools/mktap.py $game.tap $game system/loader.bas loading.bin $game.bin 24200
+	$T/printsize $game.bin
+	$T/mktap -o $game.tap -n $game -c $game.bin -a 24200 -s loading.bin > /dev/null
 	end=$((24200 + $(wc -c < $game.bin)))
 	echo "Output: $game.tap ($(wc -c < $game.bin) bytes, ends at $end; must end below 59392)"
 	if [ "$end" -gt 59392 ]; then echo "ERROR: the binary runs into the flip table (E800)"; exit 1; fi
 else
 	zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcdirty -o ${game}c.bin churromain.c -DCPC -DMODE_0 -DCPC_DIRTY $PNFLAGS
-	$PY ../tools/mksna.py ${game}c.bin 0x400 -pc 0x400 -o $game.sna > /dev/null
+	$T/printsize ${game}c.bin
+	rm -f $game.sna
+	$T/cpctbin2sna ${game}c.bin 0x400 -pc 0x400 -o $game.sna > /dev/null
 	size=$(wc -c < ${game}c.bin)
 	echo "Output: $game.sna ($size bytes, 0400-$(printf %04X $((1024 + size))), must end below 8800)"
 	if [ $((1024 + size)) -gt $((0x8800)) ]; then echo "ERROR: the binary runs into 8800"; exit 1; fi

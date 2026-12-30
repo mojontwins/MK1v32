@@ -18,22 +18,19 @@ CPC is mode 1 with placeholder graphics and WYZ music.
 
 | | Windows | Linux |
 |---|---|---|
-| ZX (.tap) | `dev\comp.bat zx` | `dev/comp.sh` |
-| CPC (.cdt + .sna) | `dev\comp.bat cpc` | `dev/comp_cpc.sh` (.sna only) |
+| ZX (.tap) | `dev\comp.bat zx` | `dev/comp.sh zx` |
+| CPC (.cdt + .sna) | `dev\comp.bat cpc` | `dev/comp.sh cpc` |
 
-The Linux scripts use the Python tools in `utils/py`, and msc4 for Linux from
-`$MK1_TOOLS` (`env/update-msc4.sh DIR` builds it). Set `Z88DK` to the
-z88dk 1.10 directory. Besides the ports used for Camp Escape, there are
-two new tools:
-
-* `cpcgfx.py`: the mkts_om CPC modes MK1 uses.
-* `cpctools.py`: `defb2bin` replaces pasmo for the sprite LUT, and `bin2sna`
-  writes the snapshot.
-
-Making a .cdt needs the Windows loader tools.
+`zx` is the default; `comp_cpc.sh` / `comp_cpc.bat` are `comp cpc`. `comp.sh` does
+the same steps as `comp.bat`, with the native tools in `$MK1_TOOLS`: the MK1 ones
+built for Linux (`exp/linuxtools/build_mk1_tools.sh`), msc4
+(`env/update-msc4.sh DIR`) and the Churrera's zx0, zx7, pasmo, cpctbin2sna,
+cpc2cdt and mktap. The .tap's BASIC loader is mktap's, not `system/loader.bas`.
 
 Map, enemies and tile behaviours live in `apor/ramiroN.apor`. Edit that
-file with Aportador; `comp.sh` exports it on every build.
+file with Aportador and press *Exportar* before building (and copy
+`map/behs.txt` into `comportamiento_tiles` in `config.h` if the behaviours
+changed). `utils/py/apor2mk1.py` does the same export from the command line.
 
 ## addons/ramiro.h
 

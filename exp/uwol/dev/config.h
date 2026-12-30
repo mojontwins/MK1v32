@@ -11,6 +11,8 @@
 #define CPC_CUSTOM_SPRITES_POST 			// CPC: call cpc_custom_sprites_post () after the sprites are drawn to the superbuffer
 #define WYZ_FX_CHANNEL 			0 		// CPC: effects over channel A (drums on B), as the original
 #define WYZ_SONG_BUFFER 			0x8DB0 	// CPC: biggest song unpacked (title, 579 bytes) ends at 0x9000
+//#define WYZ_CUSTOM_NOTES 					// CPC: the game's note table, in wyz/notas.h
+//#define WYZ_CUSTOM_EFFECTS_TABLE 			// CPC: TABLA_EFECTOS is in wyz/efectos.h (more than 10 effects)
 //#define AUTO_SPLIT 						// For CPC, but hud must be 32 raster on top and MODE 1
 //#define ALWAYS_SPLIT 						// Useful for DIRECT_TO_PLAY
 #define CUSTOM_SCREENS 					// title_screen (), game_over (), game_ending () (and the screens) are yours: custom_screens.h
@@ -181,6 +183,8 @@
 //#define TEXT_A 					71      // (Speccy only) text atribute.
 #define CPC_TEXT_NEWLINE 				// (CPC) draw_text: '%' is a new line, as on the ZX (else it's char 37)
 #define CPC_CORTINA 					// (CPC, MODE_0) cortina () slides the screen out to black, as on the ZX (else nothing)
+//#define CPC_BEHIND_TILES 				// (CPC, links cpcrslib_fg_mt) The tiles drawn over the sprites: behindtilemasks.h
+//#define TITLE_VERSION_Y 			12 		// Row of the version text in the title screen (12 if undefined)
 //#define MODE_0_NIBBLE 				// (CPC_DIRTY, MODE_0) 16 pens for tiles and sprites, masked sprites
 //#define TRANSPARENT_PEN 			0	// (MODE_0_NIBBLE) the sprites' transparent pen
 //#define CPC_SCREEN_80 				// (CPC_DIRTY) standard 80 x 200 screen (screens: mkts_om mode=scr)

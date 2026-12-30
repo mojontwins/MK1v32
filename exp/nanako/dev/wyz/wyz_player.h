@@ -1173,6 +1173,10 @@ nonewblack:
 	.ENVOLVENTE_BACK defb 0 ;.defb BACKUP DE LA FORMA DE LA ENVOLENTE	
 
 	.DATOS_NOTAS
+	#ifdef WYZ_CUSTOM_NOTES
+		// The game's note table
+		#include "wyz/notas.h"
+	#else
 		defw 	0x0000, 0x0000
 		defw 	964,910,859,811,766,722,682,644,608,573
 		defw 	541,511,482,455,430,405,383,361,341,322
@@ -1180,13 +1184,16 @@ nonewblack:
 		defw 	170,161,152,143,135,128,121,114,107,101
 		defw 	96,90,85,81,76,72,68,64,60,57
 		defw 	54,51,48,45,43,40,38,36,34,32
+	#endif
 
 	.TABLA_SONG
 		defw 	WYZ_SONG_BUFFER
 
+	#ifndef WYZ_CUSTOM_EFFECTS_TABLE
 	.TABLA_EFECTOS
 		defw 	EFECTO0, EFECTO1, EFECTO2, EFECTO3, EFECTO4, EFECTO5, EFECTO6, EFECTO7
 		defw	EFECTO8, EFECTO9
+	#endif
 
 	.LINE_COUNTER
 		defb 0

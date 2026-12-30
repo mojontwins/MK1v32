@@ -32,7 +32,7 @@ Para descubrir direcciones, usa el `.map` de z88dk:
 
     ./cpcheadless -sna juego.sna -f 500 -k 120-124:1 -k 300-360:P -s 420:shot.ppm
 
-Carga `.sna` (v1-v3, como los de `cpctbin2sna`/`tools/mksna.py`) o un binario
+Carga `.sna` (v1-v3, como los de `cpctbin2sna`) o un binario
 (`-l fichero@dir -pc dir`). Emula lo justo para juegos que apagan el firmware:
 Gate Array (tintas, modo, contador de interrupciones de 52 líneas con resincronía
 en el VSYNC y su ACK), registros del CRTC (la pantalla se pinta con R1, R6, R9,

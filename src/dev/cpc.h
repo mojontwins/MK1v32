@@ -43,6 +43,11 @@ unsigned char wyz_signal;
 #endif
 #include "cpc/spriteset_mappings.h"
 
+#ifdef CPC_BEHIND_TILES
+	// .behindtilemasks, 256 bytes (1 = the tile is drawn over the sprites), for cpcrslib_fg_mt
+	#include "behindtilemasks.h"
+#endif
+
 #include "wyz/efectos.h"
 #include "wyz/instrumentos.h"
 #include "wyz/songs.h"

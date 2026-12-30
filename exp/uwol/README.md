@@ -185,7 +185,7 @@ En el motor (`speccy.h`, `mainloop.h`, con `MODE_128K_DUAL`):
 - **ISR:** en un 128K toca la música y los efectos AY; en un 48K, el `sfx_tick` del beeper.
 - **Título:** en un 128K suena la canción original; en un 48K, la de Beepola.
 
-`comp.sh` / `comp.bat` ensamblan `ram1.bin` y el cargador con z80asm y montan la cinta: `tools/gentape.py` en Linux, `GenTape.exe` en Windows, con los mismos bloques.
+`comp.sh` / `comp.bat` ensamblan `ram1.bin` y el cargador con z80asm y montan la cinta: `GenTape.exe` en Windows y el `mktap` de la Churrera (con `-h`, el bloque con cabecera del cargador) en Linux, con los mismos bloques.
 
 Comprobado en el emulador sin ROM (con paginación 128K y registro del AY añadidos): en un 128K suena la música en los tres canales y el salto toca el efecto 7 del original por el canal A; en un 48K no se escribe nada en el AY y suenan los efectos del beeper. El cargador usa la rutina de cinta de la ROM y queda por probar en un emulador de verdad.
 

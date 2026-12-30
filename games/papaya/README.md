@@ -121,14 +121,12 @@ Llamará a `flick_*` según la dirección en `custom_flick.h`. Ahí podremos hac
 
 # Motor
 
-Papaya usa el motor vanilla (`src`): sus archivos de motor son una copia exacta de los de `src/dev` (`src/engine_files.txt`), salvo los bloques marcados `PAPAYA ONLY` (`python3 exp/check_engine.py --engine src games/papaya` lo comprueba).
+Se compila con `dev/comp.bat [cpc] [justcompile] [noclean]` en Windows y `dev/comp.sh`, igual, en Linux. Papaya es sólo CPC: con `zx` el script para con un error.
+
+Papaya usa el motor vanilla (`src`): sus archivos de motor son una copia exacta de los de `src/dev` (`src/engine_files.txt`), sin bloques propios (`python3 exp/check_engine.py --engine src games/papaya` lo comprueba).
 
 Activa `ENABLE_CUSTOM_CODE` en `config.h`: el motor nuevo sólo llama a `before_vsync ()` (el cambio de canción al acabar la que suena) con esa opción, y con ella también a `entering_game ()` y `entering_screen ()`, que en `custom.h` están vacías.
 
-Bloques marcados:
-
-| Archivo | Qué hace |
-| --- | --- |
-| `system/tilemap_conf.asm` (1) | La tabla de tiles que se pintan por delante de los sprites (Papaya enlaza `cpcrslib_fg_mt`) |
+La tabla de los tiles que se pintan por delante de los sprites (Papaya enlaza `cpcrslib_fg_mt`) está en `dev/behindtilemasks.h`, con `CPC_BEHIND_TILES` en `config.h`.
 
 El texto de versión del título sale ahora donde lo pone `src` (fila 12, antes en la 6).

@@ -1,4 +1,7 @@
+	; The border colours while loading. A game sets its own with pasmo --equ COLORES_CARGA=...
+	IFNDEF COLORES_CARGA
 COLORES_CARGA equ $564e
+	ENDIF
 
 ; This is the real loader which will be used once the CPC is set up
 

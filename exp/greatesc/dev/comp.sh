@@ -1,72 +1,60 @@
 #!/bin/sh
-# MTE MK1 v3.2 - Camp Escape - Linux build (Python ports of the tools in
-# ../utils/py + z88dk 1.10 built for Linux).
+# MTE MK1 v3.2 - Camp Escape - Linux build. comp.bat does the same.
 #
-#   ./comp.sh              export the .apor, convert everything, compile, make the .tap
+# Needs: the MK1 z88dk for Linux in PATH and the native tools in $MK1_TOOLS
+# (rle53map_sp, ene2h, ts2bin, sprcnv, png2scr, zx0, msc4, printsize and the
+# Churrera's mktap). env/update-msc4.sh builds msc4 from its repository.
+#
+# Before building: open ../apor/greatesc.apor in Aportador and press Exportar
+# (CTRL+E). That writes ../map/mapa.map, ../enems/enems.ene and ../map/behs.txt.
+# If you changed tile behaviours, copy behs.txt into comportamiento_tiles in
+# config.h.
+#
+#   ./comp.sh              convert everything, compile, make the .tap
 #   ./comp.sh justcompile  only recompile the script and the C code
-#
-# Set Z88DK to the z88dk10 directory (with linbin/, lib/, include/).
 
 set -e
 cd "$(dirname "$0")"
 
 game=greatesc
-PY="python3 -I"
-U=../utils/py
-# msc4 for Linux: env/update-msc4.sh builds it from its repository
-MSC4=${MK1_TOOLS:-$PWD/../utils}/msc4
-[ -x "$MSC4" ] || { echo "There is no $MSC4: run env/update-msc4.sh DIR, and set MK1_TOOLS to DIR"; exit 1; }
-Z88DK=${Z88DK:-$HOME/z88dk10-orig}
-export PATH="$Z88DK/linbin:$Z88DK/bin:$PATH"
-export ZCCCFG="$Z88DK/lib/config/"
-export Z80_OZFILES="$Z88DK/lib/"
+om=speccy
+T=${MK1_TOOLS:-../utils}
 
 echo "Making $game"
 
 if [ "$1" != "justcompile" ]; then
-	# Map, enemies and tile behaviours come from the Aportador project.
-	if [ -f ../apor/$game.apor ]; then
-		$PY $U/apor2mk1.py ../apor/$game.apor
-		# Copy the behaviours exported by Aportador into config.h
-		$PY - <<'EOF'
-import re
-behs = open('../map/behs.txt').read().strip().split(',')[:48]
-behs = [b.strip() for b in behs]
-rows = [', '.join(behs[i:i + 16]) for i in range(0, 48, 16)]
-new = 'unsigned char comportamiento_tiles [] = {\n\t' + ',\n\t'.join(rows) + '\n};'
-s = open('config.h').read()
-s2 = re.sub(r'unsigned char comportamiento_tiles \[\] = \{.*?\};', new, s, flags=re.S)
-if s2 != s:
-	open('config.h', 'w').write(s2)
-	print('config.h: comportamiento_tiles updated from behs.txt')
-EOF
-	fi
+	$T/rle53map_sp in=../map/mapa.map out=mapa.bin size=6,5 scrsize=15,10 mk1h=mapa.h > /dev/null
+	$T/ene2h ../enems/enems.ene enems.h 2bytes > /dev/null
 
-	$PY $U/mk1data.py rle53map in=../map/mapa.map out=mapa.bin size=6,5 scrsize=15,10 mk1h=mapa.h
-	$PY $U/mk1data.py ene2h ../enems/enems.ene enems.h 2bytes
-
-	$PY $U/zxgfx.py ts2bin ../gfx/speccy/font.png ../gfx/speccy/work.png tileset.bin 7
-	$PY $U/zxgfx.py sprcnv ../gfx/speccy/sprites.png speccy/sprites.h
-	$PY $U/zxgfx.py png2scr ../gfx/speccy/title.png ../gfx/speccy/title.scr
-	$PY $U/zxgfx.py png2scr ../gfx/speccy/marco.png ../gfx/speccy/marco.scr
-	$PY $U/zxgfx.py png2scr ../gfx/speccy/ending.png ../gfx/speccy/ending.scr
-	$PY $U/zxgfx.py png2scr ../gfx/speccy/loading.png loading.bin
-	$PY $U/zx0.py ../gfx/speccy/title.scr titlec.bin
-	$PY $U/zx0.py ../gfx/speccy/marco.scr marcoc.bin
-	$PY $U/zx0.py ../gfx/speccy/ending.scr endingc.bin
+	$T/ts2bin ../gfx/$om/font.png ../gfx/$om/work.png tileset.bin 7 > /dev/null
+	$T/sprcnv ../gfx/$om/sprites.png speccy/sprites.h > /dev/null
+	$T/png2scr ../gfx/$om/title.png ../gfx/$om/title.scr > /dev/null
+	$T/png2scr ../gfx/$om/marco.png ../gfx/$om/marco.scr > /dev/null
+	$T/png2scr ../gfx/$om/ending.png ../gfx/$om/ending.scr > /dev/null
+	$T/png2scr ../gfx/$om/loading.png loading.bin > /dev/null
+	$T/zx0 -f ../gfx/$om/title.scr titlec.bin > /dev/null
+	$T/zx0 -f ../gfx/$om/marco.scr marcoc.bin > /dev/null
+	$T/zx0 -f ../gfx/$om/ending.scr endingc.bin > /dev/null
 fi
 
 echo "Making script"
 cd ../script
-"$MSC4" in=script.spt v=3 target=zx interpreter=msc4i.asm text=text.bin debug > ../dev/msc.txt || { tail -20 ../dev/msc.txt; exit 1; }
+$T/msc4 in=script.spt v=3 target=zx interpreter=msc4i.asm text=text.bin debug > ../dev/msc.txt || { cd ../dev; echo "SCRIPT ERROR, see msc.txt"; exit 1; }
 cp script.spt.bin text.bin ../dev/
 mv msc4i.asm ../dev/
 cd ../dev
 
 rm -f zcc_opt.def
 zcc +zx -m -vn -unsigned -zorg=24200 -lsplib2 -o $game.bin msc4i.asm churromain.c -DSPECCY
-$PY $U/mk1data.py printsize $game.bin
-$PY $U/mk1data.py mktap $game.tap $game system/loader.bas loading.bin:32768 $game.bin:24200
+
+$T/printsize $game.bin
+$T/mktap -o $game.tap -n $game -c $game.bin -a 24200 -s loading.bin > /dev/null
 mkdir -p ../show
 cp $game.tap ../show/
+
 echo "Output: ../show/$game.tap"
+
+if [ "$1" != "noclean" ] && [ "$2" != "noclean" ]; then
+	rm -f ../gfx/$om/*.scr
+	rm -f *.bin
+fi

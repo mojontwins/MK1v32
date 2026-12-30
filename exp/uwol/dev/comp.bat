@@ -34,7 +34,7 @@ del ram1.obj ram1.err 2> nul
 popd
 
 rem Tape: BASIC, system\zxloader.asm (at 24000), then headerless: screen, game
-rem and RAM1 (only loaded on a 128K). Same blocks as comp.sh's gentape.py.
+rem and RAM1 (only loaded on a 128K). Same blocks as comp.sh's mktap.
 for %%I in (%game%.bin) do set MAIN=%%~zI
 for %%I in (..\ogt\ram1\ram1.bin) do set RAM1=%%~zI
 (echo 	defc MAIN_SIZE = %MAIN%& echo 	defc RAM1_SIZE = %RAM1%) > system\zxsizes.inc

@@ -4,9 +4,8 @@
 # The graphics are placeholders made from the ZX ones (tools/uwol_conv.py); pens 1
 # and 2 are each room's background colours. The songs are MK1's demo ones.
 #
-# Needs: the MK1 z88dk for Linux in PATH and the MK1 tools built for Linux in
-# $MK1_TOOLS (ene2h, mkts_om, cpctape, cpcdsk). zx0, the snapshot and the LUT
-# are the Python versions in ../tools.
+# Needs: the MK1 z88dk for Linux in PATH and the native tools in $MK1_TOOLS
+# (ene2h, mkts_om, zx0, pasmo, printsize, cpctbin2sna, cpctape, cpcdsk).
 #
 #   ./comp_cpc.sh               convert resources + compile + snapshot, tape, disk
 #   ./comp_cpc.sh justcompile
@@ -14,7 +13,6 @@
 set -e
 game=uwol_cpc
 T=${MK1_TOOLS:-../utils}
-PY=${PYTHON:-python3}
 G=../gfx/cpc
 OM="platform=cpc cpcmode=0 pal=$G/pal.png"
 
@@ -32,30 +30,33 @@ if [ "$1" != "justcompile" ]; then
 	$T/mkts_om platform=cpc mode=palsasassembly in=$G/pal.png prefix=my_inks out=cpc/pal.h silent > /dev/null
 	for s in title marco ending ending2; do
 		$T/mkts_om $OM mode=superbuffer in=$G/$s.png out=$s.bin silent > /dev/null
-		$PY ../tools/zx0.py $s.bin ${s}c_cpc.bin > /dev/null
+		$T/zx0 -f $s.bin ${s}c_cpc.bin > /dev/null
 	done
 	# The logo: the game palette with olive in pen 2 (custom.h sets it)
 	$T/mkts_om platform=cpc cpcmode=0 pal=$G/pal_logo.png mode=superbuffer in=$G/logo.png out=logo.bin silent > /dev/null
-	$PY ../tools/zx0.py logo.bin logoc_cpc.bin > /dev/null
-	$PY ../tools/defb2bin.py system/cpc_TrPixLutM0.asm trpixlut.bin
+	$T/zx0 -f logo.bin logoc_cpc.bin > /dev/null
+	$T/pasmo system/cpc_TrPixLutM0.asm trpixlut.bin > /dev/null
 	for m in ../ogt/uwol_*.mus; do
-		$PY ../tools/zx0.py $m $m.bin > /dev/null
+		$T/zx0 -f $m $m.bin > /dev/null
 	done
-	$PY ../tools/zx0.py trpixlut.bin trpixlutc.bin > /dev/null
+	$T/zx0 -f trpixlut.bin trpixlutc.bin > /dev/null
 fi
 
 echo "Compiling"
 zcc +cpc -m -vn -unsigned -zorg=1024 -lcpcrslib_mt -o $game.bin system/tilemap_conf.asm churromain.c -DCPC -DMODE_0
-$PY ../tools/mksna.py $game.bin 0x400 -pc 0x400 -o $game.sna > /dev/null
-echo "Output: $game.sna ($(wc -c < $game.bin) bytes, 0400-$(printf %04X $((1024 + $(wc -c < $game.bin)))))"
+$T/printsize $game.bin
+rm -f $game.sna
+$T/cpctbin2sna $game.bin 0x400 -pc 0x400 -o $game.sna > /dev/null
+echo "Output: $game.sna"
 
 # Tape: system/uwpre.asm (firmware file, RUN"") loads system/uwloader.asm (raw) at
 # BA00, which loads the loading screen (zx0, raw), unpacks it to C000, then loads
 # the game (zx0, raw) and unpacks it to 0400.
 # Disk: RUN"UWOL runs system/uwdisk.asm (UWOL.BIN, at 8000), which loads UWOL.SCR
 # (the loading screen) to C000 and UWOLGAME.BIN (the game) to 0400.
-$PY ../tools/zx0.py loading.scr.bin loading.zx0 > /dev/null
-$PY ../tools/zx0.py $game.bin main.zx0 > /dev/null
+rm -f main.zx0 loading.zx0
+$T/zx0 loading.scr.bin loading.zx0 > /dev/null
+$T/zx0 $game.bin main.zx0 > /dev/null
 SCR=$(wc -c < loading.zx0)
 MAIN=$(wc -c < main.zx0)
 printf "\tdefc SCR_SIZE = %d\n\tdefc MAIN_SIZE = %d\n\tdefc LOADER_SIZE = 0\n" $SCR $MAIN > system/sizes.inc

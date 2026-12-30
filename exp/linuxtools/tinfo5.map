@@ -1,0 +1,1 @@
+NCURSES_TINFO_5.0.19991023 { global: tgetent; tgetflag; tgetstr; tgoto; tputs; UP; BC; PC; ospeed; local: *; };

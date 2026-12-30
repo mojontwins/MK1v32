@@ -3,8 +3,7 @@
 #
 # Needs: the MK1 z88dk for Linux in PATH and the MK1 tools built for Linux
 # (FreeBASIC) in $MK1_TOOLS: mkts_om, sprcnv2, mapcnv, ene2h (the versions with
-# the `bin` option) and png2scr. zx0, bas2tap and bin2tap have Python stand-ins
-# in ../tools (set ZX0 to use a native zx0 instead).
+# the `bin` option), png2scr, zx0, printsize and the Churrera's mktap.
 #
 #   ./comp.sh [1|2]              convert resources + compile + tape of that load (1)
 #   ./comp.sh [1|2] justcompile  (justcompile: with the resources last converted for that load)
@@ -23,8 +22,6 @@ case $YUN_LOAD in
 esac
 CELLS=32
 T=${MK1_TOOLS:-../utils}
-PY=${PYTHON:-python3}
-ZX0=${ZX0:-"$PY ../tools/zx0.py"}
 
 cd "$(dirname "$0")"
 
@@ -53,15 +50,15 @@ if [ "$1" != "justcompile" ]; then
 		size=$(wc -c < lvl${n}_area.bin); want=$((SCREENS * 105 + locks * 4 + 128))
 		if [ $size -ne $want ]; then echo "ERROR: lvl${n}_area.bin is $size bytes, should be $want: are mapcnv and ene2h the versions with \`bin\` (utils/*.bas)?"; exit 1; fi
 		$T/sprcnv2 ../gfx/speccy/sprites$n.png lvl${n}_spr.bin 12 nomask bin > /dev/null
-		$ZX0 lvl${n}_area.bin lvl${n}_area.zx0 > /dev/null
-		$ZX0 lvl${n}_spr.bin lvl${n}_spr.zx0 > /dev/null
+		$T/zx0 -f lvl${n}_area.bin lvl${n}_area.zx0 > /dev/null
+		$T/zx0 -f lvl${n}_spr.bin lvl${n}_spr.zx0 > /dev/null
 		rm lvl${n}_map.bin lvl${n}_ene.bin lvl${n}_ene.h lvl${n}_area.bin lvl${n}_spr.bin
 	done
 	# Screens (DIRECT_TO_PLAY: the title is the frame; each load has its ending)
 	$T/png2scr ../gfx/speccy/title.png title.scr > /dev/null
-	$ZX0 title.scr titlec.bin > /dev/null
+	$T/zx0 -f title.scr titlec.bin > /dev/null
 	$T/png2scr ../gfx/speccy/ending$YUN_LOAD.png ending.scr > /dev/null
-	$ZX0 ending.scr endingc.bin > /dev/null
+	$T/zx0 -f ending.scr endingc.bin > /dev/null
 	rm title.scr ending.scr
 	$T/png2scr ../gfx/speccy/loading.png loading.bin > /dev/null
 	mkdir -p load$YUN_LOAD
@@ -76,7 +73,9 @@ cp load$YUN_LOAD/tileset.bin load$YUN_LOAD/tsx_tmaps.bin load$YUN_LOAD/endingc.b
 
 echo "Compiling"
 zcc +zx -m -vn -unsigned -zorg=24200 -llib/splib2a -o $game.bin churromain.c -DSPECCY -DYUN_LOAD=$YUN_LOAD $YUNFLAGS
-$PY ../tools/mktap.py $game$YUN_LOAD.tap $game system/loader.bas loading.bin $game.bin 24200
+$T/printsize $game.bin
+rm -f $game$YUN_LOAD.tap
+$T/mktap -o $game$YUN_LOAD.tap -n $game -c $game.bin -a 24200 -s loading.bin > /dev/null
 end=$((24200 + $(wc -c < $game.bin)))
 top=$(sed -n 's/^[[:space:]]*#define SPR_VAR_BASE[[:space:]]*\([0-9][0-9]*\)[[:space:]].*/\1/p' yun_level.h)
 echo "Output: $game$YUN_LOAD.tap ($(wc -c < $game.bin) bytes, ends at $end; level sprites at $top)"

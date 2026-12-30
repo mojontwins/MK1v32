@@ -134,19 +134,6 @@
 	
 ;Rutinas para transferir bloques independientes a la pantalla
 	
-.behindtilemasks
-XDEF behindtilemasks
-; TODO: generate this automaticly
-
-;; ADD 256 byte 0 = normal 1 = behind for each tile.
-; PAPAYA ONLY: the tiles drawn over the sprites (Papaya links cpcrslib_fg_mt)
-	defb 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	defb 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	defb 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1
-	defb 0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	defb 0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1
-	defb 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	defb 0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-	defb 1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-; PAPAYA ONLY END
+;; behindtilemasks (cpcrslib_fg_mt: 256 bytes, 0 = normal 1 = behind for each tile)
+;; is a game file: behindtilemasks.h, with CPC_BEHIND_TILES in config.h.
 	
