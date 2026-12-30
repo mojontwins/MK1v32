@@ -1,5 +1,5 @@
 // MTE MK1 v3.2
-// Copyleft 2011, 2025 by The Mojon Twins
+// Copyleft 2011, 2026 by The Mojon Twins
 
 // engine.h
 
@@ -261,6 +261,7 @@ unsigned int __FASTCALL__ abs (int n) {
 
 					ld  a, (_rdx)
 					ld  (__x), a 
+					ld  c, a
 					ld  a, (_rdy)
 					ld  (__y), a
 					call set_map_tile_do
@@ -349,17 +350,30 @@ unsigned int __FASTCALL__ abs (int n) {
 
 			ld  bc, TOTAL_EXISTING_ENEMS
 
-			#if (defined PLAYER_CAN_FIRE && ENEMS_LIFE_GAUGE > 1) || defined FORCE_ENEMS_LIFE
-					ld  de, 10
+			#ifdef PACKED_ENEMS
+				#if ((defined PLAYER_CAN_FIRE || defined ENABLE_SWORD) && ENEMS_LIFE_GAUGE > 1) || defined FORCE_ENEMS_LIFE
+						ld  de, 8
+				#else
+						ld  de, 7
+				#endif
 			#else
-					ld  de, 9
+				#if ((defined PLAYER_CAN_FIRE || defined ENABLE_SWORD) && ENEMS_LIFE_GAUGE > 1) || defined FORCE_ENEMS_LIFE
+						ld  de, 10
+				#else
+						ld  de, 9
+				#endif
 			#endif
 	
 				ld  ix, _malotes
 			
 			.init_malotes_loop
-				// Clear 'enem is dead' flag				
-				ld  a, (ix+8) 	// .t
+				// Clear 'enem is dead' flag	
+
+				#if defined PACKED_ENEMS
+					ld  a, (ix+6) 	// .t
+				#else			
+					ld  a, (ix+8) 	// .t
+				#endif
 				and 127
 				
 			#ifdef RANDOM_RESPAWN
@@ -370,11 +384,19 @@ unsigned int __FASTCALL__ abs (int n) {
 				.init_malotes_not_5
 			#endif
 
-				ld  (ix+8), a 	// .t
+			#if defined PACKED_ENEMS
+					ld  (ix+6), a 	// .t
+			#else
+					ld  (ix+8), a 	// .t
+			#endif
 			
 			#if (defined PLAYER_CAN_FIRE && ENEMS_LIFE_GAUGE > 1) || defined FORCE_ENEMS_LIFE
 					ld  a, ENEMS_LIFE_GAUGE
-					ld  (ix+9), a 	// .life
+				#if defined PACKED_ENEMS
+						ld  (ix+7), a 	// .life
+				#else
+						ld  (ix+9), a 	// .life
+				#endif
 			#endif
 
 				add ix, de
@@ -406,9 +428,17 @@ unsigned int __FASTCALL__ abs (int n) {
 				jr  nz, fire_bullet_search_loop
 				ret
 
+			// Found empty slot, set it to 1
+
 			.fire_bullet_found
 				inc a
 				ld  (hl), a 			// bullets_estado [gpit] = 1;
+
+			// Now do the thing.
+
+			#ifdef SHOOT_4_WAY
+				// Test for UP or DOWN
+			#endif
 
 				ld  a, (_player + 22)	// player.facing
 				or  a
@@ -583,6 +613,14 @@ unsigned char cm_two_points (void) {
 
 #if !defined DEACTIVATE_KEYS || defined PLAYER_PUSH_BOXES
 	void check_lock_or_box_horz (void) {
+		#ifdef FIRE_TO_USE_KEY
+			#asm
+				ld  a, (_pad_this_frame)
+				and sp_FIRE
+				ret nz
+			#endasm
+		#endif
+
 		#asm
 				ld  a, (_cx1)
 				ld  (_rdx), a 
@@ -644,6 +682,14 @@ unsigned char cm_two_points (void) {
 	}
 
 	void check_lock_or_box_vert (void) {
+		#ifdef FIRE_TO_USE_KEY
+			#asm
+				ld  a, (_pad_this_frame)
+				and sp_FIRE
+				ret nz
+			#endasm
+		#endif
+				
 		#asm
 				ld  a, (_gpx)
 				add 8 
@@ -718,6 +764,13 @@ void move (void) {
 
 			call _pad_read
 	#endasm
+
+	#ifdef PLAYER_CUSTOM_MOVE
+		// Physics and collision replaced by player_custom_move () (custom.h):
+		// it moves player.x, y, vx, vy, updates gpx, gpy, player.possee and
+		// sets player.next_frame. The Ramiro ports: addons/ramiro.h.
+		player_custom_move ();
+	#else
 
 	// =================================================
 	//                     Vertical
@@ -848,9 +901,104 @@ void move (void) {
 			.m_vert_kp_done
 		#endasm
 	#else
-		// Apply gravity
+		// Early: ladder detection
+
+		#ifdef PLAYER_HAS_LADDERS 
+			// cx1 = (gpx + 4) >> 4; cx2 = (gpx + 12) >> 4;
+			// cy1 = (gpy + 8) >> 4; cy2 = (gpy + 16) >> 4;
+			// ATTR en las cuatro esquinas debe ser & 16
+			// Detectamos con salida rápida (en cuanto encontramos punto)
+
+			#asm
+				.m_vert_ladder_detect
+					xor a 
+					ld  (player + 47), a 			// player.hit_ladder = 0
+
+					ld  a, (_gpx)
+					add 4
+					srl a
+					srl a
+					srl a
+					srl a
+					ld  (_cx1), a 
+					ld  a, (_gpx)
+					add 11 
+					srl a 
+					srl a 
+					srl a 
+					srl a 
+					ld  (_cx2), a
+
+				// Top edge
+					// A = cx2
+					ld  c, a 			// C = cx2
+					ld  a, (_gpy)
+					add 8 
+					srl a 
+					srl a 
+					srl a 
+					srl a 				// A = cy1
+					ld  (_cy1), a
+					call _attr2 
+					xor a 
+					or  l 
+					jr  nz, m_vert_set_ladder 
+
+					ld  a, (_cx1)
+					ld  c, a 
+					ld  a, (_cy1)
+					call _attr2 
+					xor a 
+					or  l
+					jr  nz, m_vert_set_ladder
+
+				// Bottom edge
+					ld  a, (_cx1)
+					ld  c, a 
+					ld  a, (_gpy)
+					add 16 
+					srl a 
+					srl a 
+					srl a 
+					srl a 
+					ld  (_cy2), a 
+					call _attr2
+					xor a 
+					or  l
+					jr  nz, m_vert_set_ladder
+
+					ld  a, (_cx2)
+					ld  c, a 
+					ld  a, (_cy2)
+					call _attr2 
+					xor a 
+					or  l
+
+					jr  z,  m_vert_set_ladder_done
+
+				.m_vert_set_ladder
+					ld  a, 1
+					ld  (_player + 47), a 			// player.hit_ladder = 0
+
+					jr  m_vert_set_ladder_done_done
+
+				.m_vert_set_ladder_done
+					ld  (_player + 48), a 			// player.on_ladder
+
+				.m_vert_set_ladder_done_done
 		
+				// Skip gravity if on ladder.
+
+					ld  a, (_player + 48) 				// player.on_ladder
+					or  a 
+					jr  nz, m_vert_gravity_skip
+			#endasm
+		#endif
+
+		// Apply gravity
+
 		#asm
+
 			.m_vert_gravity_do
 				ld  hl, (_player + 8) 			// player.vy
 				ld  de, PLAYER_G 
@@ -866,6 +1014,8 @@ void move (void) {
 
 			.m_vert_gravity_done
 				ld  (_player + 8), hl 
+
+			.m_vert_gravity_skip
 		#endasm 
 
 		#ifdef PLAYER_HAS_JUMP
@@ -875,8 +1025,11 @@ void move (void) {
 
 					ld  a, (_pad_this_frame)
 
-					#ifdef PLAYER_CAN_FIRE
+					#if defined PLAYER_CAN_FIRE
 						and sp_UP
+						jr  nz, m_jump_start_done
+					#elif defined PLAYER_JUMP_FIRE_ONLY
+						and sp_FIRE
 						jr  nz, m_jump_start_done
 					#else
 						and #(sp_UP | sp_FIRE)
@@ -892,6 +1045,11 @@ void move (void) {
 					ld  c, a 
 					ld  a, (_player + 25) 		// player.gotten 
 					or  c
+				#ifdef PLAYER_HAS_LADDERS
+						ld  c, a 
+						ld  a, (_player + 48) 		// player.on_ladder
+						or  c 
+				#endif
 					jr  z, m_jump_start_done 
 
 					ld  (_player + 19), a  		// player.saltando
@@ -905,6 +1063,9 @@ void move (void) {
 					ld  a, (_pad0)
 					#ifdef PLAYER_CAN_FIRE
 						and sp_UP
+						jr  nz, m_jump_perform_not_pressing
+					#elif defined PLAYER_JUMP_FIRE_ONLY
+						and sp_FIRE
 						jr  nz, m_jump_perform_not_pressing
 					#else
 						and #(sp_UP | sp_FIRE)
@@ -972,6 +1133,52 @@ void move (void) {
 				.m_vert_jump_down_done
 					ld  (_disable_collide_platform), a
 			#endasm
+		#endif
+
+		// Ladders!
+
+		#ifdef PLAYER_HAS_LADDERS
+				ld  a, (_player + 48) 			// player.on_ladder 
+				or  a 
+				jr  nz, m_vert_ladders_on_ladder
+
+				// Not on ladder. If !hit_ladder -> done
+				ld  a, (_player + 47) 			// player.hit_ladder
+				or  a 
+				jr  z, m_vert_ladders_done
+
+				// Hop on a ladder? if UP | DOWN
+				// pad0 & (UP | DOWN) != UP | DOWN
+
+				ld  a, (_pad0)
+				and sp_UP|sp_DOWN 
+				cp  sp_UP|sp_DOWN
+				jr  z, m_vert_ladders_done
+
+				ld  a, 1
+				ld  (_player + 48), a 			// player.on_ladder 
+
+			.m_vert_ladders_on_ladder
+				// UP|DOWN move fixed amount, no acceleration
+				
+				ld  a, (_pad0)
+				and sp_UP
+				jr  nz, m_vert_ladders_on_ladder_up_done
+
+				ld  hl, -PLAYER_LADDER_VX 
+				ld  (player + 8), hl
+
+			.m_vert_ladders_on_ladder_up_done
+
+				ld  a, (_pad0)
+				and sp_DOWN
+				jr  nz, m_vert_ladders_done
+
+				ld  hl, PLAYER_LADDER_VX 
+				ld  (player + 8), hl
+
+
+			.m_vert_ladders_done
 		#endif
 	#endif 
 
@@ -1142,7 +1349,7 @@ void move (void) {
 				#ifdef AVOID_PLATFORM_HOP
 					cp  c  // was: 8
 				#else
-					cp  4
+					cp  8
 				#endif
 				jr  nc, m_vert_coll_checks_done		// Everything failed!
 		#endif
@@ -1701,22 +1908,22 @@ void move (void) {
 					ld  a, (_hit_h)
 					or  c 
 					jr  z, m_evil_tile_hit_done
-			
-					.m_evil_tile_hit_do
-						ld  a, (_rdi) 
-						or  a
-						jr  z, m_evil_tile_hit_v
+		
+				.m_evil_tile_hit_do
+					ld  a, (_rdi) 
+					or  a
+					jr  z, m_evil_tile_hit_v
 
-					.m_evil_tile_hit_h
-						ld  hl, (_pvx_total)
-						call l_neg 
-						ld  (_player + 6), hl 		// player.vx
-						jr  m_evil_tile_vel_set
+				.m_evil_tile_hit_h
+					ld  hl, (_pvx_total)
+					call l_neg 
+					ld  (_player + 6), hl 		// player.vx
+					jr  m_evil_tile_vel_set
 
-					.m_evil_tile_hit_v
-						ld  hl, (_pvy_total)
-						call l_neg 
-						ld  (_player + 8), hl 		// player.vy
+				.m_evil_tile_hit_v
+					ld  hl, (_pvy_total)
+					call l_neg 
+					ld  (_player + 8), hl 		// player.vy
 						
 			#else
 				// In side view, vertical hit takes precedence
@@ -1761,6 +1968,8 @@ void move (void) {
 			.m_evil_tile_hit_done
 
 		#endasm
+	#endif
+
 	#endif
 
 	// =================================================
@@ -1810,126 +2019,156 @@ void move (void) {
 	//                       Select frame
 	// =================================================
 
-	#ifdef PLAYER_CUSTOM_FRAME
-		player.frame = player_custom_frame ();
+	// With PLAYER_CUSTOM_MOVE, player_custom_move () sets player.next_frame,
+	// unless the frame comes from player_custom_frame ().
+	#if !defined PLAYER_CUSTOM_MOVE || defined PLAYER_CUSTOM_FRAME
+		#ifdef PLAYER_CUSTOM_FRAME
+			player.frame = player_custom_frame ();
 
-	#elif defined PLAYER_MOGGY_STYLE
-		/*
-		player.frame = player.facing;
-		if (thrusting) player.frame += (((rdi ? gpx : gpy) >> 3) & 1); 
-		*/
-		#asm
-				ld  c, 0
+		#elif defined PLAYER_MOGGY_STYLE
+			/*
+			player.frame = player.facing;
+			if (thrusting) player.frame += (((rdi ? gpx : gpy) >> 3) & 1); 
+			*/
+			#asm
+					ld  c, 0
 
-				ld  a, (_thrusting)
-				or  a 
-				jr  z, m_frame_set
+					ld  a, (_thrusting)
+					or  a 
+					jr  z, m_frame_set
 
-				ld  a, (_rdi)
-				or  a 
+					ld  a, (_rdi)
+					or  a 
 
-				ld  a, (_gpx)
-				jr  nz, m_frame_thrust_set
-				ld  a, (_gpy)
+					ld  a, (_gpx)
+					jr  nz, m_frame_thrust_set
+					ld  a, (_gpy)
 
-			.m_frame_thrust_set
-				srl a 
-				srl a 
-				srl a 
-				and 1 
-				ld  c, a
-				
-			.m_frame_set
-				ld  a, (_player + 22)		// player.facing
-				add c
-				ld  (_player + 20), a 		// player.frame
-		#endasm
-
-	#else
-			
-		#asm
-				ld  c, 3 
-				
-				// if player.possee == 0 && player.gotten == 0
-				ld  a, (_player + 26) 		// player.possee 
-				ld  b, a 
-				ld  a, (_player + 25) 		// player.gotten 
-				or  b
-				jr  z, m_frame_set
-
-			.m_frame_on_something
-
-				ld  a, (_thrusting)
-				or  a 
-				jr  z, m_frame_still 		// Not thrusting -> still
-
-				ld  hl, (_player + 6) 		// player.vx
-				ld  a, h 
-				or  l 
-				jr  z, m_frame_still 		// Not moving -> still
-
-				ld  a, (_gpx)
-				srl a 
-				srl a 
-				srl a 
-
-			#ifdef PLAYER_ALTERNATE_ANIMATION
-					// de / hl, module in de 
-					ld  d, 0 
-					ld  e, a 
-					ld  hl, 3 
-					call l_div_u
-					ld  c, e 				// (_gpx >> 3) % 3
-			#else
+				.m_frame_thrust_set
+					srl a 
+					srl a 
+					srl a 
 					and 1 
-					ld  h, 0 
-					ld  l, a 
-					ld  de, _player_walk_cycle 
-					add hl, de 
-					ld  c, (hl)
-			#endif
-				jr  m_frame_set
+					ld  c, a
+				
+				.m_frame_set
+					ld  a, (_player + 22)		// player.facing
+					add c
+					ld  (_player + 20), a 		// player.frame
+			#endasm
 
-			.m_frame_still
+		#else
+			
+			#asm
+					ld  c, 3 
+				
+					// if player.possee == 0 && player.gotten == 0
+					ld  a, (_player + 26) 		// player.possee 
+					ld  b, a 
+					ld  a, (_player + 25) 		// player.gotten 
+					or  b
+					jr  z, m_frame_set
 
-			#ifdef PLAYER_ALTERNATE_ANIMATION
-				ld  c, 0
-			#else
-				ld  c, 1
-			#endif
+				.m_frame_on_something
 
-			.m_frame_set
-				ld  a, (_player + 22) 		// player.facing
-				add c
-				ld  (_player + 20), a 		// flayer.frame
-		#endasm 
+					ld  a, (_thrusting)
+					or  a 
+					jr  z, m_frame_still 		// Not thrusting -> still
+
+					ld  hl, (_player + 6) 		// player.vx
+					ld  a, h 
+					or  l 
+					jr  z, m_frame_still 		// Not moving -> still
+
+					ld  a, (_gpx)
+					srl a 
+					srl a 
+					srl a 
+
+				#ifdef PLAYER_ALTERNATE_ANIMATION
+						// de / hl, module in de 
+						ld  d, 0 
+						ld  e, a 
+						ld  hl, 3 
+						call l_div_u
+						ld  c, e 				// (_gpx >> 3) % 3
+				#else
+						and 3 
+						ld  h, 0 
+						ld  l, a 
+						ld  de, _player_walk_cycle 
+						add hl, de 
+						ld  c, (hl)
+				#endif
+					jr  m_frame_set
+
+				.m_frame_still
+
+				#ifdef PLAYER_ALTERNATE_ANIMATION
+					ld  c, 0
+				#else
+					ld  c, 1
+				#endif
+
+				.m_frame_set
+					ld  a, (_player + 22) 		// player.facing
+					add c
+					ld  (_player + 20), a 		// flayer.frame
+			#endasm 
+		#endif
+
+		//player.next_frame = sprite_cells [player.frame];
+		#asm
+				ld  hl, (_player + 20) 		// player.frame 
+				ld  h, 0
+				add hl, hl 
+				ld  de, _sprite_cells 
+				add hl, de 
+				ld  a, (hl) 
+				inc hl 
+				ld  h, (hl)
+				ld  l, a 
+				ld  (_player + 17), hl 		// player.next_frame
+		#endasm
 	#endif
-
-	//player.next_frame = player_cells [player.frame];
-	#asm
-			ld  hl, (_player + 20) 		// player.frame 
-			ld  h, 0
-			add hl, hl 
-			ld  de, _player_cells 
-			add hl, de 
-			ld  a, (hl) 
-			inc hl 
-			ld  h, (hl)
-			ld  l, a 
-			ld  (_player + 17), hl 		// player.next_frame
-	#endasm
 }
 
 void shl_player_coords (void) {
-	#asm
-			ld  a, (_gpx)
-			call Ashl16_HL
-			ld  (_player), hl
+	#ifdef PLAYER_CUSTOM_MOVE
+		// msc4 calls this after every script run. Only rewrite player.x / y
+		// if gpx / gpy actually changed, so running a script (e.g. pressing
+		// the action key) does not drop the sub-pixel part of the position.
+		#asm
+				ld  hl, (_player)
+				call HLshr6_A
+				ld  c, a
+				ld  a, (_gpx)
+				cp  c
+				jr  z, shl_player_coords_x_done
+				call Ashl16_HL
+				ld  (_player), hl
+			.shl_player_coords_x_done
 
-			ld  a, (_gpy)
-			call Ashl16_HL
-			ld  (_player + 2), hl
-	#endasm
+				ld  hl, (_player + 2)
+				call HLshr6_A
+				ld  c, a
+				ld  a, (_gpy)
+				cp  c
+				ret z
+				call Ashl16_HL
+				ld  (_player + 2), hl
+		#endasm
+	#else
+		#asm
+				ld  a, (_gpx)
+				call Ashl16_HL
+				ld  (_player), hl
+
+				ld  a, (_gpy)
+				call Ashl16_HL
+				ld  (_player + 2), hl
+		#endasm
+	#endif
 }
 
 void init_player_values (void) {
@@ -2230,231 +2469,236 @@ void draw_scr_background (void) {
 		#endif
 	#endasm
 
-	#ifdef RLE_MAP
-		#asm
-			._draw_scr_get_scr_address
-				// Full 16 bits calculation
-				ld  hl, (_n_pant)
-				ld  h, 0
-				add hl, hl
-				ld  de, _mapa
-
-				add hl, de 		; HL = map + (n_pant << 1)
-				ld  e, (hl)
-				inc hl
-				ld  d, (hl) 	; DE = index
-				ld  hl, _mapa
-				add hl, de      ; HL = map + index
-				ld  (_gp_gen), hl		
-		#endasm
-	#elif defined UNPACKED_MAP
-		gp_gen = mapa + (n_pant * 150);
+	#ifdef ENABLE_CUSTOM_MAP_RENDERER
+		custom_draw_scr_background ();
 	#else
-		gp_gen = mapa + (n_pant * 75);
-	#endif
 
-	#ifdef UNPACKED_MAP
-		// UNPACKED map, every byte represents one tile.
-		
-		for (gpit = 0; gpit < 150; gpit ++) {
-			rdd = *gp_gen ++;
-			#if defined(USE_COINS) && defined(COINS_DEACTIVABLE)
-				if (rdd == COIN_TILE && 0 == scenery_info.show_coins) rdd = COIN_TILE_DEACT_SUBS;
-			#endif
-			map_attr [rdi] = comportamiento_tiles [rdd];
-			map_buff [rdi] = rdd;
-			draw_coloured_tile (VIEWPORT_X + rdx, VIEWPORT_Y + rdy, rdd);
-			rdi ++;
-			rdx += 2;
-			if (rdx == 30) {
-				rdx = 0;
-				rdy += 2;
+		#ifdef RLE_MAP
+			#asm
+				._draw_scr_get_scr_address
+					// Full 16 bits calculation
+					ld  hl, (_n_pant)
+					ld  h, 0
+					add hl, hl
+					ld  de, _mapa
+
+					add hl, de 		; HL = map + (n_pant << 1)
+					ld  e, (hl)
+					inc hl
+					ld  d, (hl) 	; DE = index
+					ld  hl, _mapa
+					add hl, de      ; HL = map + index
+					ld  (_gp_gen), hl		
+			#endasm
+		#elif defined UNPACKED_MAP
+			gp_gen = mapa + (n_pant * 150);
+		#else
+			gp_gen = mapa + (n_pant * 75);
+		#endif
+
+		#ifdef UNPACKED_MAP
+			// UNPACKED map, every byte represents one tile.
+			
+			for (gpit = 0; gpit < 150; gpit ++) {
+				rdd = *gp_gen ++;
+				#if defined(USE_COINS) && defined(COINS_DEACTIVABLE)
+					if (rdd == COIN_TILE && 0 == scenery_info.show_coins) rdd = COIN_TILE_DEACT_SUBS;
+				#endif
+				map_attr [rdi] = comportamiento_tiles [rdd];
+				map_buff [rdi] = rdd;
+				draw_coloured_tile (VIEWPORT_X + rdx, VIEWPORT_Y + rdy, rdd);
+				rdi ++;
+				rdx += 2;
+				if (rdx == 30) {
+					rdx = 0;
+					rdy += 2;
+				}
 			}
-		}
-	#elif defined RLE_MAP
-		// RLE'd map, inserted as an insert from a future age
+		#elif defined RLE_MAP
+			// RLE'd map, inserted as an insert from a future age
 
-		#asm
-			._draw_scr_rle
-				
-			._draw_scr_loop
-				ld  a, (_rdi)
-				cp  150
-				jr  z, _draw_scr_loop_done
+			#asm
+				._draw_scr_rle
+					
+				._draw_scr_loop
+					ld  a, (_rdi)
+					cp  150
+					jr  z, _draw_scr_loop_done
 
-				ld  hl, (_gp_gen)
-				ld  a, (hl)
-				inc hl
-				ld  (_gp_gen), hl
-				
-				ld  (_rdn), a
+					ld  hl, (_gp_gen)
+					ld  a, (hl)
+					inc hl
+					ld  (_gp_gen), hl
+					
+					ld  (_rdn), a
 
-			#if RLE_MAP == 44
-				and 0x0f
-			#elif RLE_MAP == 53
-				and 0x1f
-			#else
-				and 0x3f
-			#endif			
+				#if RLE_MAP == 44
+					and 0x0f
+				#elif RLE_MAP == 53
+					and 0x1f
+				#else
+					and 0x3f
+				#endif			
 
-			#ifdef MAPPED_TILESETS
-				ld  hl, (_tileset_mappings)
-				add a, l
-				ld  l, a
-				jr  nc, dsl_noinc
-				inc h
-			.dsl_noinc
-				ld  a, (hl)
-			#endif
-
-				ld  (_rdc), a
-
-			._draw_scr_advance_loop
-				ld  a, (_rdn)
-			#if RLE_MAP == 44
-				cp  0x10
-			#elif RLE_MAP == 53			
-				cp  0x20
-			#else
-				cp  0x40
-			#endif
-
-				jr  c, _draw_scr_advance_loop_done
-
-			#if RLE_MAP == 44
-				sub 0x10
-			#elif RLE_MAP == 53
-				sub 0x20
-			#else
-				sub 0x40
-			#endif
-				ld  (_rdn), a
-
-				call _advance_worm
-
-				// That's it!
-
-				jr _draw_scr_advance_loop
-
-			._draw_scr_advance_loop_done
-				call _advance_worm
-
-				jr _draw_scr_loop
-
-				#ifndef NO_ALT_BG
-					.no_alt_bg_subst
-						or  a
-						ret  nz
-
-						call _rand
-						ld  a, l
-						and 15
-						cp  2
-						jr  nc, draw_scr_alt_no
-
-						ld  a, HOTSPOTS_FIRST_TILE + 3
-						ret
-
-					.draw_scr_alt_no
-						xor a
-						ret
+				#ifdef MAPPED_TILESETS
+					ld  hl, (_tileset_mappings)
+					add a, l
+					ld  l, a
+					jr  nc, dsl_noinc
+					inc h
+				.dsl_noinc
+					ld  a, (hl)
 				#endif
 
-			._advance_worm
-				ld  a, (_rdc)
+					ld  (_rdc), a
 
-				#ifndef NO_ALT_BG
-					call no_alt_bg_subst
+				._draw_scr_advance_loop
+					ld  a, (_rdn)
+				#if RLE_MAP == 44
+					cp  0x10
+				#elif RLE_MAP == 53			
+					cp  0x20
+				#else
+					cp  0x40
 				#endif
 
-				ld  (__n), a
-				call _draw_and_advance
-				ret
+					jr  c, _draw_scr_advance_loop_done
 
-			._draw_scr_loop_done
-		#endasm		
-	#else
-		// PACKED map, every byte packs two tiles.
-
-		#asm
-				xor a
-				ld  (_rdi), a
-				ld  (_gpit), a
-
-			.draw_scr_bg_loop
-				
-				ld  hl, (_gp_gen)
-				ld  a, (hl)
-				inc hl
-				ld  (_gp_gen), hl
-				ld  b, a
-
-				srl a
-				srl a
-				srl a
-				srl a
-
-				#if defined USE_COINS && defined COINS_DEACTIVABLE
-						call coins_check
+				#if RLE_MAP == 44
+					sub 0x10
+				#elif RLE_MAP == 53
+					sub 0x20
+				#else
+					sub 0x40
 				#endif
+					ld  (_rdn), a
 
-				ld  (_rdt1), a
+					call _advance_worm
 
-				ld  a, b
-				and 15
+					// That's it!
 
-				#if defined USE_COINS && defined COINS_DEACTIVABLE
-						call coins_check
-				#endif
+					jr _draw_scr_advance_loop
 
-				ld  (_rdt2), a
+				._draw_scr_advance_loop_done
+					call _advance_worm
 
+					jr _draw_scr_loop
 
-				ld  a, (_rdt1)
-				#ifndef NO_ALT_BG
+					#ifndef NO_ALT_BG
+						.no_alt_bg_subst
+							or  a
+							ret  nz
+
+							call _rand
+							ld  a, l
+							and 15
+							cp  2
+							jr  nc, draw_scr_alt_no
+
+							ld  a, HOTSPOTS_FIRST_TILE + 3
+							ret
+
+						.draw_scr_alt_no
+							xor a
+							ret
+					#endif
+
+				._advance_worm
+					ld  a, (_rdc)
+
+					#ifndef NO_ALT_BG
 						call no_alt_bg_subst
-				#endif
-				ld  (__n), a
-				call _draw_and_advance
+					#endif
 
-				ld  a, (_rdt2)
-				#ifndef NO_ALT_BG
-						call no_alt_bg_subst
-				#endif
-				ld  (__n), a
-				call _draw_and_advance
+					ld  (__n), a
+					call _draw_and_advance
+					ret
 
-				ld  a, (_gpit)
-				inc a
-				ld  (_gpit), a
-				cp  75
-				jr  nz, draw_scr_bg_loop
+				._draw_scr_loop_done
+			#endasm		
+		#else
+			// PACKED map, every byte packs two tiles.
 
-				jr  draw_scr_bg_loop_end
+			#asm
+					xor a
+					ld  (_rdi), a
+					ld  (_gpit), a
 
-				#ifndef NO_ALT_BG
-					.no_alt_bg_subst
-						ld  c, a
-						call _rand
-						ld  a, l
-						and 15
-						cp  2
-						jr  nc, draw_scr_alt_no
+				.draw_scr_bg_loop
+					
+					ld  hl, (_gp_gen)
+					ld  a, (hl)
+					inc hl
+					ld  (_gp_gen), hl
+					ld  b, a
 
-						ld  a, c
-						or  a
-						ret  nz
+					srl a
+					srl a
+					srl a
+					srl a
 
-						ld  a, HOTSPOTS_FIRST_TILE + 3
-						ret
+					#if defined USE_COINS && defined COINS_DEACTIVABLE
+							call coins_check
+					#endif
 
-					.draw_scr_alt_no
-						ld  a, c
-						ret
-				#endif
-			.draw_scr_bg_loop_end
-		#endasm
-	#endif	
+					ld  (_rdt1), a
+
+					ld  a, b
+					and 15
+
+					#if defined USE_COINS && defined COINS_DEACTIVABLE
+							call coins_check
+					#endif
+
+					ld  (_rdt2), a
+
+
+					ld  a, (_rdt1)
+					#ifndef NO_ALT_BG
+							call no_alt_bg_subst
+					#endif
+					ld  (__n), a
+					call _draw_and_advance
+
+					ld  a, (_rdt2)
+					#ifndef NO_ALT_BG
+							call no_alt_bg_subst
+					#endif
+					ld  (__n), a
+					call _draw_and_advance
+
+					ld  a, (_gpit)
+					inc a
+					ld  (_gpit), a
+					cp  75
+					jr  nz, draw_scr_bg_loop
+
+					jr  draw_scr_bg_loop_end
+
+					#ifndef NO_ALT_BG
+						.no_alt_bg_subst
+							ld  c, a
+							call _rand
+							ld  a, l
+							and 15
+							cp  2
+							jr  nc, draw_scr_alt_no
+
+							ld  a, c
+							or  a
+							ret  nz
+
+							ld  a, HOTSPOTS_FIRST_TILE + 3
+							ret
+
+						.draw_scr_alt_no
+							ld  a, c
+							ret
+					#endif
+				.draw_scr_bg_loop_end
+			#endasm
+		#endif	
+	#endif
 
 	hotspot_paint ();
 
@@ -2567,7 +2811,7 @@ void draw_scr_background (void) {
 #endif
 
 void enems_calc_frame (void) {
-	// en_an_next_frame [enit] = enem_cells [en_an_base_frame [enit] + en_an_frame [enit]];
+	// en_an_next_frame [enit] = sprite_cells [en_an_base_frame [enit] + en_an_frame [enit]];
 	#asm
 			ld  a, (_enit)
 			sla a
@@ -2591,9 +2835,9 @@ void enems_calc_frame (void) {
 
 			sla a 			// This will work in 8 bit. Always few frames max.			
 			ld  c, a 		// B is already 0
-			ld  hl, _enem_cells
+			ld  hl, _sprite_cells
 
-			add hl, bc 		// HL -> enem_cells [...]
+			add hl, bc 		// HL -> sprite_cells [...]
 			pop de 			// DE -> en_an_next_frame [enit]
 
 			ldi
@@ -2608,6 +2852,7 @@ void draw_scr (void) {
 	seed = n_pant + 1;
 	
 	// Draw tiles
+	saca_a_todo_el_mundo_de_aqui ();
 	draw_scr_background ();
 
 	// Set up enemies.
@@ -2616,7 +2861,28 @@ void draw_scr (void) {
 		._enems_init
 	#endasm
 
-	enoffs = n_pant * MAX_ENEMS;
+	// Initialising enemies
+	#ifdef INDEXED_ENEMS
+		#asm
+				// enoffs = enoffs_index [n_pant];
+				ld  hl, (_n_pant)
+				ld  h, 0 
+				ld  de, _enoffs_index
+				add hl, de 
+				ld  a, (hl) 		// A = enoffs_index [n_pant]
+				ld  (_enoffs), a 
+		
+				// n_enems = enoffs_index [n_pant + 1] - enoffs;
+				inc hl 
+				ld  b, a 
+				ld  a, (hl) 		// A = enoffs [n_pant + 1]
+				sub b 
+				ld  (_n_enems), a
+		#endasm
+	#else 
+		enoffs = n_pant * MAX_ENEMS;
+	#endif
+
 	for (enit = 0; enit < MAX_ENEMS; enit ++) {
 		#asm
 				ld  bc, (_enit)
@@ -2628,7 +2894,18 @@ void draw_scr (void) {
 				ld  hl, _en_an_state
 				add hl, bc
 				ld  (hl), a 				// en_an_state [enit] = 0;
+		#endasm
 
+		#ifdef INDEXED_ENEMS
+			#ifdef CPC
+				en_an_next_frame [enit] = spr_empty;
+			#endif
+			if (enit >= n_enems) {
+				continue;
+			}
+		#endif
+
+		#asm
 			#ifdef RANDOM_RESPAWN
 					ld  hl, _en_an_fanty_activo
 					add hl, bc 
@@ -2651,7 +2928,7 @@ void draw_scr (void) {
 				enems_en_an_calc (_en_t - 1);
 				break;
 			default:
-				en_an_next_frame [enit] = sprite_18_a;
+				en_an_next_frame [enit] = spr_empty;
 		}
 
 		#ifdef ENABLE_CUSTOM_ENEMS
@@ -2735,7 +3012,7 @@ void draw_scr (void) {
 
 		// Update frame
 		
-		en_an_next_frame [enit] = sprite_17_a;											
+		en_an_next_frame [enit] = spr_boom;											
 												
 		#asm
 				ld  a, (__en_x)
@@ -2768,7 +3045,7 @@ void draw_scr (void) {
 			#endif 
 
 			// Sprite empty
-			en_an_next_frame [enit] = sprite_18_a;
+			en_an_next_frame [enit] = spr_empty;
 			
 			// Mark dead
 			_en_t |= 128;			// dead
@@ -2802,7 +3079,12 @@ void mueve_bicharracos (void) {
 	player.gotten = 0;
 	ptgmx = ptgmy = 0;
 	
-	for (enit = 0; enit < MAX_ENEMS; enit ++) {
+	#ifdef INDEXED_ENEMS
+		for (enit = 0; enit < n_enems; enit ++) 
+	#else
+		for (enit = 0; enit < MAX_ENEMS; enit ++) 
+	#endif
+	{
 		enoffsmasi = enoffs + enit;
 
 		// Copy array values to temporary variables as fast as possible
@@ -3232,7 +3514,7 @@ void mueve_bicharracos (void) {
 				extra_enems_move ();
 			#endif		
 
-			#ifndef PLAYER_MOGGY_STYLE	
+			#if !defined (PLAYER_MOGGY_STYLE) && !defined (DEACTIVATE_MOVING_PLATFORMS)
 				if ( (_en_t == 4
 					) && gpx >= _en_x - 15 && gpx <= _en_x + 15
 				) {
@@ -3536,9 +3818,18 @@ void mueve_bicharracos (void) {
 					}
 
 					#ifdef ACTIVATE_SCRIPTING
-						script (SC_ENEMY_TOUCHED);
+						// en_int are flags that make sure script is just called once per collision
+						// and not once per frame!
+
+						if (en_int [enit] == 0) script (SC_ENEMY_TOUCHED);
+						en_int [enit] = 1;
 					#endif
-				}
+				} 
+				#ifdef ACTIVATE_SCRIPTING
+					else {
+						en_int [enit] = 0;
+					}
+				#endif
 
 				#ifdef PLAYER_CAN_FIRE
 					// Collision with bullets
@@ -3548,7 +3839,7 @@ void mueve_bicharracos (void) {
 					#else
 						(_en_t < 128)
 					#endif
-					#ifndef PLAYER_MOGGY_STYLE
+					#if !defined (PLAYER_MOGGY_STYLE) && !defined (DEACTIVATE_MOVING_PLATFORMS)
 						&& _en_t != 4
 					#endif
 					) {
@@ -3749,22 +4040,38 @@ void mueve_bicharracos (void) {
 	// ***********************************************************************
 	
 	._calc_baddies_pointer
-		#if ((defined PLAYER_CAN_FIRE || defined ENABLE_SWORD) && ENEMS_LIFE_GAUGE > 1) || defined FORCE_ENEMS_LIFE
-			add hl, hl 				// x2
-			ld  d, h
-			ld  e, l 				// DE = x2
-			add hl, hl 				// x4
-			add hl, hl 				// x8
-
-			add hl, de 				// HL = x8 + x2 = x10
+		#ifdef PACKED_ENEMS
+			#if ((defined PLAYER_CAN_FIRE || defined ENABLE_SWORD) && ENEMS_LIFE_GAUGE > 1) || defined FORCE_ENEMS_LIFE
+				add hl, hl 				// x2
+				add hl, hl 				// x4
+				add hl, hl 				// HL = x8
+			#else
+				ld  d, h
+				ld  e, l 				// DE = x1
+				add hl, hl 				// x2		
+				add hl, hl 				// x4
+				add hl, hl 				// x8
+				or  a
+				sbc hl, de 				// HL = x8 - x1 = x7
+			#endif
 		#else
-			ld  d, h
-			ld  e, l 				// DE = x1
-			add hl, hl 				// x2
-			add hl, hl 				// x4
-			add hl, hl 				// x8
+			#if ((defined PLAYER_CAN_FIRE || defined ENABLE_SWORD) && ENEMS_LIFE_GAUGE > 1) || defined FORCE_ENEMS_LIFE
+				add hl, hl 				// x2
+				ld  d, h
+				ld  e, l 				// DE = x2
+				add hl, hl 				// x4
+				add hl, hl 				// x8
 
-			add hl, de 				// HL = x8 + x1 = x9
+				add hl, de 				// HL = x8 + x2 = x10
+			#else
+				ld  d, h
+				ld  e, l 				// DE = x1
+				add hl, hl 				// x2
+				add hl, hl 				// x4
+				add hl, hl 				// x8
+
+				add hl, de 				// HL = x8 + x1 = x9
+			#endif
 		#endif
 
 		ld  de, _malotes

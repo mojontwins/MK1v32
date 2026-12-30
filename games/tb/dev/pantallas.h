@@ -1,3 +1,7 @@
+// MTE MK1 v3.2
+// Copyleft 2011, 2026 by The Mojon Twins
+
+// Customise title / game over / ending here
 
 extern unsigned char s_title [];
 extern unsigned char s_marco [];
@@ -17,7 +21,7 @@ extern unsigned char s_ending [];
 #endasm
 
 void title_screen (void) {
-	#if defined CPC && defined MODE_1 && defined AUTO_SPLIT
+	#if defined CPC && defined AUTO_SPLIT
 		#ifdef ALWAYS_SPLIT
 			#asm
 					ld  hl, pal_general
@@ -42,8 +46,11 @@ void title_screen (void) {
 			ld  hl, _s_title
 			call _unpack_screen
 	#endasm
+	#ifdef CPC
+		cpc_ShowTileMap (1);
+	#endif
 	
-	draw_text (12, 15, 
+	draw_text (12, 15, 									// TB ONLY: below the logo of the title screen
 		#ifndef CPC 
 			4,
 		#endif
@@ -55,6 +62,11 @@ void title_screen (void) {
 	#else 
 		#asm 
 				call SPUpdateNow
+		#endasm
+		#ifdef MODE_128K_DUAL
+			if (is128k) ay_play_music (MUSIC_TITLE); else
+		#endif
+		#asm
 				call musicstart
 		#endasm
 	#endif
@@ -63,7 +75,7 @@ void title_screen (void) {
 }
 
 void game_ending (void) {
-	#if defined CPC && defined MODE_1 && defined AUTO_SPLIT
+	#if defined CPC && defined AUTO_SPLIT
 		#ifdef ALWAYS_SPLIT
 			#asm
 					ld  hl, pal_general
@@ -88,12 +100,14 @@ void game_ending (void) {
 			call _unpack_screen
 	#endasm
 
-	no_break ();
-
 	#ifdef CPC
 		cpc_ShowTileMap (1);
+		cpc_UpdateNow (0);
 		AY_PLAY_MUSIC (0);
 	#else
+		#asm 
+				call SPUpdateNow
+		#endasm
 		for (gpit = 0; gpit < 4; gpit ++) {
 			peta_el_beeper (7);
 			peta_el_beeper (2);
@@ -101,6 +115,7 @@ void game_ending (void) {
 		peta_el_beeper (9);
 	#endif
 	
+	no_break ();
 	espera_activa (5000);
 
 	#ifdef CPC
@@ -132,7 +147,6 @@ void game_over (void) {
 		#endif
 		"GAME OVER!");
 	
-	no_break ();
 
 	#ifdef CPC
 		cpc_UpdateNow (0);
@@ -141,10 +155,11 @@ void game_over (void) {
 		#asm 
 				call SPUpdateNow
 		#endasm
-		peta_el_beeper (10);
+		peta_el_beeper (5);
 	#endif
 
-	espera_activa (500);
+	no_break ();
+	espera_activa (5000);
 
 	#ifdef CPC
 		AY_STOP_SOUND ();

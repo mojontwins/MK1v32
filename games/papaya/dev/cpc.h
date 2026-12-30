@@ -29,7 +29,9 @@ unsigned char isr_player_on;
 unsigned char wyz_beat_ct;
 unsigned char wyz_signal;
 
-#define WYZ_FX_CHANNEL 1
+#ifndef WYZ_FX_CHANNEL
+	#define WYZ_FX_CHANNEL 1
+#endif
 #define AY_INIT()        wyz_init ()
 #define AY_PLAY_SOUND(a) wyz_play_sound (a)
 #define play_sfx(a)      wyz_play_sound (a)
@@ -1148,6 +1150,11 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 			jr  z, print_str_inv 
 			
 			inc hl
+
+		#ifdef CPC_TEXT_NEWLINE
+				cp  0x25 			; '%' = new line, as in ZX
+				jr  z, draw_text_nl
+		#endif
 			
 			sub 32
 			ld  (de), a
@@ -1161,12 +1168,29 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 
 			jr  draw_text_loop
 
+		#ifdef CPC_TEXT_NEWLINE
+			.draw_text_nl
+				push hl
+				call print_str_inv 	; Invalidate this line
+				pop hl
+
+				ld  a, (__t)
+				ld  (__x), a
+				ld  a, (__y)
+				inc a
+				ld  (__y), a
+				jr  draw_text_pre_loop
+		#endif
+
 		#if defined ACTIVATE_SCRIPTING && defined TEXT_X
 			.draw_line_of_text
 				;; Entry point called from msc4i
 				;; HL should point to string.
 				ld  a, TEXT_X
 				ld  (__x), a
+			#ifdef CPC_TEXT_NEWLINE
+					ld  (__t), a 		; Back here after a '%'
+			#endif
 				ld  a, TEXT_Y
 				ld  (__y), a
 				jr  draw_text_pre_loop
@@ -1175,6 +1199,12 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 		.print_str_inv
 
 			; Invalidate cells based upon strlen.
+		#ifdef CPC_TEXT_NEWLINE
+				ld  a, (__n)
+				or  a
+				ret z 				; Empty line (text ending in '%')
+		#endif
+
 			ld  a, (__y)
 			ld  b, a
 			ld  d, a
@@ -1254,7 +1284,89 @@ void espera_activa (int espera) {
 }
 
 void cortina () {
-	// Write somethimg :-/
+	#if defined MODE_0 && defined CPC_CORTINA
+		// As the ZX one: the pixels slide out of each pair of bytes (8 ZX pixels
+		// wide), left and right in alternate 256 byte bands, black coming in.
+		// Only the visible part of each 2K block (blackout's 0x600 bytes).
+		rda = BLACK_COLOUR_BYTE;
+		#asm
+				ld  a, (_rda)
+				and 0xaa
+				ld  d, a 					// D = black, left pixel
+				ld  a, (_rda)
+				and 0x55
+				ld  e, a 					// E = black, right pixel
+
+				ld  a, 4 					// 4 pixels per pair of bytes
+			.cortina_pass
+				push af
+				ld  hl, 0xc000
+
+			.cortina_block
+				push hl
+				ld  b, 3 					// 0x600 = 3 x (256 left + 256 right)
+
+			.cortina_band
+				push bc
+
+				ld  b, 128
+			.cortina_left
+				inc hl
+				ld  a, (hl)
+				rrca
+				and 0x55
+				dec hl
+				ld  c, a 					// C = 2nd byte's left pixel, to the right
+				ld  a, (hl)
+				add a, a
+				and 0xaa
+				or  c
+				ld  (hl), a
+				inc hl
+				ld  a, (hl)
+				add a, a
+				and 0xaa
+				or  e
+				ld  (hl), a
+				inc hl
+				djnz cortina_left
+
+				ld  b, 128
+			.cortina_right
+				ld  a, (hl)
+				add a, a
+				and 0xaa
+				ld  c, a 					// C = 1st byte's right pixel, to the left
+				ld  a, (hl)
+				rrca
+				and 0x55
+				or  d
+				ld  (hl), a
+				inc hl
+				ld  a, (hl)
+				rrca
+				and 0x55
+				or  c
+				ld  (hl), a
+				inc hl
+				djnz cortina_right
+
+				pop bc
+				djnz cortina_band
+
+				pop hl
+				ld  a, h
+				add 8
+				ld  h, a
+				jr  nc, cortina_block
+
+				pop af
+				dec a
+				jr  nz, cortina_pass
+		#endasm
+	#else
+		// Write somethimg :-/
+	#endif
 }
 
 void step () {
@@ -1491,6 +1603,10 @@ void saca_a_todo_el_mundo_de_aqui (void) {
 // SPR struct is 16 bytes wide. So iteration is simple
 // if you write your code by hand ... 
 
+#ifdef CPC_CUSTOM_SPRITES_POST
+	void cpc_custom_sprites_post (void); 	// In custom code, see config.h
+#endif
+
 void cpc_UpdateNow (unsigned char sprites) {
 	
 	if (sprites) {
@@ -1604,6 +1720,10 @@ void cpc_UpdateNow (unsigned char sprites) {
 
 			._cpc_screen_update_done
 		#endasm
+
+		#ifdef CPC_CUSTOM_SPRITES_POST
+			cpc_custom_sprites_post ();
+		#endif
 	}
 
 	#ifdef MIN_FAPS_PER_FRAME

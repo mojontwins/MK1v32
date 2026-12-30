@@ -1,5 +1,5 @@
 // MTE MK1 v3.2
-// Copyleft 2011, 2025 by The Mojon Twins
+// Copyleft 2011, 2026 by The Mojon Twins
 
 // Original 3.2 made dual & updated with current backend. 
 
@@ -8,7 +8,7 @@
 #include "config.h"
 
 #define MAX_ENEMS 3
-#define MAX_FLAGS 16
+#define MAX_FLAGS 32
 
 #if defined PLAYER_KILLS_ENEMIES || defined PLAYER_CAN_FIRE
 	#define ENEMIES_MAY_DIE
@@ -47,7 +47,13 @@
 	#include "extern.h"
 #endif
 #include "pantallas.h"
+#ifdef ENABLE_CUSTOM_FLICK
+	#include "custom_flick.h"
+#endif
 #include "mainloop.h" 	// Main is here!
 #ifndef CPC
 	#include "music.h"
+	#ifdef SFX_IDLE_PLAYER
+		#include "speccy/sfx_player.h" 	// Last: out of contended memory
+	#endif
 #endif

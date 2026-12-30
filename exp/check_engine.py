@@ -10,6 +10,8 @@
 #	...
 #	// UWOL ONLY END
 #
+# (in pure assembly files, such as system/tilemap_conf.asm, with ; instead of //)
+#
 # or a single line with the mark as a comment at its end (code before the //).
 # Line endings and trailing spaces don't count.
 #
@@ -25,8 +27,8 @@
 import os, re, sys, difflib, glob
 
 HERE = os.path.dirname (os.path.abspath (__file__))
-MARK = re.compile (r'//\s*([A-Z0-9_]+) ONLY\b(?!\s+END)')
-MARK_END = re.compile (r'//\s*([A-Z0-9_]+) ONLY END\b')
+MARK = re.compile (r'(?://|;)\s*([A-Z0-9_]+) ONLY\b(?!\s+END)')
+MARK_END = re.compile (r'(?://|;)\s*([A-Z0-9_]+) ONLY END\b')
 SKIP = { 'src', 'julifrustris' }
 
 def read_lines (path):

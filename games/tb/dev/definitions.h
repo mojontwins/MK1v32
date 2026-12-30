@@ -1,5 +1,5 @@
 // MTE MK1 v3.2
-// Copyleft 2011, 2025 by The Mojon Twins
+// Copyleft 2011, 2026 by The Mojon Twins
 
 // definitions.h
 // Contains type definitions and global variables
@@ -45,7 +45,9 @@
 
 #ifdef CPC
 	#define BASE_TILEMAP 		0x0100
-	#define WYZ_SONG_BUFFER 	0x8800
+	#ifndef WYZ_SONG_BUFFER
+		#define WYZ_SONG_BUFFER 	0x8800 	// Up to 0x9000: biggest song, unpacked
+	#endif
 	#define BASE_SUPERBUFF  	0x9000
 	#define BASE_ROOM_BUFFERS	0xC000 + 0x600
 	#define BASE_DIRTY_CELLS 	0xC800 + 0x600
@@ -90,6 +92,8 @@ typedef struct {
 	unsigned char sword_g;								// 44
 	unsigned char coins;								// 45
 	unsigned char drain_amount; 						// 46
+	unsigned char hit_ladder; 							// 47
+	unsigned char on_ladder; 							// 48
 } INERCIA;
 
 INERCIA player;
@@ -126,9 +130,10 @@ unsigned char en_an_fanty_activo [MAX_ENEMS] 		@ (BASE_ARRAYS + MAX_ENEMS*14);
 unsigned char en_an_state [MAX_ENEMS]				@ (BASE_ARRAYS + MAX_ENEMS*15);
 unsigned char en_an_ff [MAX_ENEMS] 					@ (BASE_ARRAYS + MAX_ENEMS*16);
 unsigned char en_an_base_frame [MAX_ENEMS] 			@ (BASE_ARRAYS + MAX_ENEMS*17);
+unsigned char en_int [MAX_ENEMS] 					@ (BASE_ARRAYS + MAX_ENEMS*18);
 
 #ifdef ENABLE_ANIMATED_TILES
-	#define BASE_ANIMATED_TILES (BASE_ARRAYS + MAX_ENEMS*18)
+	#define BASE_ANIMATED_TILES (BASE_ARRAYS + MAX_ENEMS*19)
 	unsigned char ta_x [MAX_ANIMATED_TILES] 		@ BASE_ANIMATED_TILES;
 	unsigned char ta_y [MAX_ANIMATED_TILES] 		@ (BASE_ANIMATED_TILES + MAX_ANIMATED_TILES);
 	unsigned char ta_t [MAX_ANIMATED_TILES] 		@ (BASE_ANIMATED_TILES + MAX_ANIMATED_TILES*2);
@@ -148,6 +153,9 @@ unsigned char en_tocado = 0;
 unsigned char _en_x, _en_y, _en_x1, _en_y1, _en_x2, _en_y2;
 signed char _en_mx, _en_my;
 unsigned char _en_t, _en_life;
+#ifdef INDEXED_ENEMS
+	unsigned char n_enems;
+#endif
 
 unsigned char *_baddies_pointer;
 

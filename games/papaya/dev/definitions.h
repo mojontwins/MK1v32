@@ -45,7 +45,9 @@
 
 #ifdef CPC
 	#define BASE_TILEMAP 		0x0100
-	#define WYZ_SONG_BUFFER 	0x8800
+	#ifndef WYZ_SONG_BUFFER
+		#define WYZ_SONG_BUFFER 	0x8800 	// Up to 0x9000: biggest song, unpacked
+	#endif
 	#define BASE_SUPERBUFF  	0x9000
 	#define BASE_ROOM_BUFFERS	0xC000 + 0x600
 	#define BASE_DIRTY_CELLS 	0xC800 + 0x600
@@ -90,6 +92,8 @@ typedef struct {
 	unsigned char sword_g;								// 44
 	unsigned char coins;								// 45
 	unsigned char drain_amount; 						// 46
+	unsigned char hit_ladder; 							// 47
+	unsigned char on_ladder; 							// 48
 } INERCIA;
 
 INERCIA player;

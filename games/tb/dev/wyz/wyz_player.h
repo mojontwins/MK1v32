@@ -38,6 +38,7 @@ void __FASTCALL__ wyz_play_music (unsigned char m) {
 		call depack
 
 		xor a
+		ld  (_wyz_signal), a
 		ld  (SONG), a 			// Song 0: the buffer (TABLA_SONG)
 		call DECODE_SONG
 		ld  hl, INTERR
@@ -730,6 +731,10 @@ nonewblack:
 		JP LOCALIZA_NOTA
 		
 	.FIN_CANAL_A 
+		; Signal the main loop 
+		ld  a, 1 
+		ld  (_wyz_signal), a
+
 		LD HL,INTERR ;LOOP?
 		BIT 4,(HL) 
 		JR NZ,FCA_CONT

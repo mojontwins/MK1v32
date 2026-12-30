@@ -1,5 +1,5 @@
 // MTE MK1 v3.2
-// Copyleft 2011 by The Mojon Twins
+// Copyleft 2011, 2026 by The Mojon Twins
 
 // Pestecé specific shit (most of it)
 
@@ -27,8 +27,11 @@
 
 unsigned char isr_player_on;
 unsigned char wyz_beat_ct;
+unsigned char wyz_signal;
 
-#define WYZ_FX_CHANNEL 1
+#ifndef WYZ_FX_CHANNEL
+	#define WYZ_FX_CHANNEL 1
+#endif
 #define AY_INIT()        wyz_init ()
 #define AY_PLAY_SOUND(a) wyz_play_sound (a)
 #define play_sfx(a)      wyz_play_sound (a)
@@ -174,7 +177,7 @@ extern unsigned char def_keys [0];
 		defw $4802 		; KEY_AUX4 2
 
 		defw $4880		; KEY_AUX1 Z
-		defw $4780 		; KEY_AUX2 X
+		defw $4804 		; KEY_AUX2 3
 
 		defw $4204		; KEY_ENTER
 		defw $4804		; KEY_ESC	
@@ -230,28 +233,31 @@ typedef struct sprite {
 
 SPR sp_sw [SW_SPRITES_ALL] 					@ BASE_SPRITES;
 unsigned char *spr_next [SW_SPRITES_ALL] 	@ BASE_SPRITES + (SW_SPRITES_ALL)*16;
-unsigned char spr_on [SW_SPRITES_ALL]		@ BASE_SPRITES + (SW_SPRITES_ALL)*18;
-unsigned char spr_x [SW_SPRITES_ALL]		@ BASE_SPRITES + (SW_SPRITES_ALL)*19;
-unsigned char spr_y [SW_SPRITES_ALL]		@ BASE_SPRITES + (SW_SPRITES_ALL)*20;
 
-extern unsigned char *player_cells [0];
-#asm
-	._player_cells 
-		defw SPRITE_00, SPRITE_01, SPRITE_02, SPRITE_03
-		defw SPRITE_04, SPRITE_05, SPRITE_06, SPRITE_07
-#endasm
+#ifndef ENEMS_CELL_OFFSET
+	#define ENEMS_CELL_OFFSET 8
+#endif
 
-extern unsigned char *enem_cells [0];
-#asm
-	._enem_cells
-		defw SPRITE_08, SPRITE_09, SPRITE_0A, SPRITE_0B
-		defw SPRITE_0C, SPRITE_0D, SPRITE_0E, SPRITE_0F
-#endasm
+#ifdef CUSTOM_SPRITE_CELLS
+	#include "custom_sprite_cells.h"
+#else
+	extern unsigned char *sprite_cells [0];
+	#asm
+		._sprite_cells 
+			defw SPRITE_00, SPRITE_01, SPRITE_02, SPRITE_03
+			defw SPRITE_04, SPRITE_05, SPRITE_06, SPRITE_07
+			defw SPRITE_08, SPRITE_09, SPRITE_0A, SPRITE_0B
+			defw SPRITE_0C, SPRITE_0D, SPRITE_0E, SPRITE_0F
+	#endasm
+#endif
 
-#if defined MODE_1 && defined AUTO_SPLIT
-	#include "cpc/pal_hud.h"
+#if defined AUTO_SPLIT
 	#include "cpc/pal_general.h"
-	#include "cpc/palmap.h"
+	#include "cpc/pal_hud.h"
+	
+	#if !defined NO_PAL_MAP
+		#include "cpc/palmap.h"
+	#endif
 
 	#ifndef ALWAYS_SPLIT
 		unsigned char do_split;
@@ -334,7 +340,7 @@ void system_init (void) {
 			ld  a, (isr_c1)
 			inc a
 
-		#if defined MODE_1 && defined AUTO_SPLIT
+		#if defined AUTO_SPLIT
 				cp  RASTER_SPLIT
 				jr  z, _set_game_pal
 		#endif
@@ -353,7 +359,7 @@ void system_init (void) {
 			call WYZ_PLAYER_ISR
 		._skip_ay_player
 
-		#if defined MODE_1 && defined AUTO_SPLIT
+		#if defined AUTO_SPLIT
 				// Set hud pal
 			#ifndef ALWAYS_SPLIT
 					ld  a, (_do_split)
@@ -378,7 +384,7 @@ void system_init (void) {
 			ei
 			ret
 
-		#if defined MODE_1 && defined AUTO_SPLIT
+		#if defined AUTO_SPLIT
 	
 			._set_game_pal
 			#ifndef ALWAYS_SPLIT
@@ -423,7 +429,7 @@ void system_init (void) {
 
 	blackout ();
 
-	#if !(defined MODE_1 && defined AUTO_SPLIT)
+	#if !defined AUTO_SPLIT
 		#asm
 				call my_inks
 		#endasm
@@ -457,7 +463,7 @@ void system_init (void) {
 			ld    c, 42			; VALUE = 42
 			out   (c), c
 
-		#if defined MODE_1 && defined AUTO_SPLIT
+		#if defined AUTO_SPLIT
 				; Vertical pos (4), CRTC REG #5
 				ld    b, 0xbc
 				ld    c, 5			; REG = 5
@@ -503,7 +509,7 @@ void system_init (void) {
 			ld  (ix + 15), h
 			ld  (ix + 14), l
 
-			ld  hl, _sprite_18_a
+			ld  hl, _spr_empty
 			ld  (ix + 1), h
 			ld  (ix + 0), l
 
@@ -560,7 +566,7 @@ void system_init (void) {
 				ld  (ix + 15), h
 				ld  (ix + 14), l	
 
-				ld  hl, _sprite_19_a 					// sm_sprptr [0]
+				ld  hl, _spr_bullet 					// sm_sprptr [0]
 				ld  (ix + 1), h
 				ld  (ix + 0), l
 
@@ -1109,7 +1115,6 @@ void draw_2_digits (unsigned char x, unsigned char y, unsigned char value) {
 }
 
 void draw_text (unsigned char x, unsigned char y, char *s) {
-	// Zero terminated strings, supports newlines with %
 	#asm
 			ld  hl, 6
 			add hl, sp
@@ -1144,20 +1149,38 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 			or  a
 			jr  z, print_str_inv 
 			
-			cp  0x25
-			jr  z, draw_text_loop
+			inc hl
+
+		#ifdef CPC_TEXT_NEWLINE
+				cp  0x25 			; '%' = new line, as in ZX
+				jr  z, draw_text_nl
+		#endif
 			
 			sub 32
 			ld  (de), a
 			
-			inc hl
 			inc de 
 
+		.draw_text_cont
 			ld  a, (__n)
 			inc a
 			ld  (__n), a
 
 			jr  draw_text_loop
+
+		#ifdef CPC_TEXT_NEWLINE
+			.draw_text_nl
+				push hl
+				call print_str_inv 	; Invalidate this line
+				pop hl
+
+				ld  a, (__t)
+				ld  (__x), a
+				ld  a, (__y)
+				inc a
+				ld  (__y), a
+				jr  draw_text_pre_loop
+		#endif
 
 		#if defined ACTIVATE_SCRIPTING && defined TEXT_X
 			.draw_line_of_text
@@ -1165,6 +1188,9 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 				;; HL should point to string.
 				ld  a, TEXT_X
 				ld  (__x), a
+			#ifdef CPC_TEXT_NEWLINE
+					ld  (__t), a 		; Back here after a '%'
+			#endif
 				ld  a, TEXT_Y
 				ld  (__y), a
 				jr  draw_text_pre_loop
@@ -1173,6 +1199,12 @@ void draw_text (unsigned char x, unsigned char y, char *s) {
 		.print_str_inv
 
 			; Invalidate cells based upon strlen.
+		#ifdef CPC_TEXT_NEWLINE
+				ld  a, (__n)
+				or  a
+				ret z 				; Empty line (text ending in '%')
+		#endif
+
 			ld  a, (__y)
 			ld  b, a
 			ld  d, a
@@ -1252,7 +1284,89 @@ void espera_activa (int espera) {
 }
 
 void cortina () {
-	// Write somethimg :-/
+	#if defined MODE_0 && defined CPC_CORTINA
+		// As the ZX one: the pixels slide out of each pair of bytes (8 ZX pixels
+		// wide), left and right in alternate 256 byte bands, black coming in.
+		// Only the visible part of each 2K block (blackout's 0x600 bytes).
+		rda = BLACK_COLOUR_BYTE;
+		#asm
+				ld  a, (_rda)
+				and 0xaa
+				ld  d, a 					// D = black, left pixel
+				ld  a, (_rda)
+				and 0x55
+				ld  e, a 					// E = black, right pixel
+
+				ld  a, 4 					// 4 pixels per pair of bytes
+			.cortina_pass
+				push af
+				ld  hl, 0xc000
+
+			.cortina_block
+				push hl
+				ld  b, 3 					// 0x600 = 3 x (256 left + 256 right)
+
+			.cortina_band
+				push bc
+
+				ld  b, 128
+			.cortina_left
+				inc hl
+				ld  a, (hl)
+				rrca
+				and 0x55
+				dec hl
+				ld  c, a 					// C = 2nd byte's left pixel, to the right
+				ld  a, (hl)
+				add a, a
+				and 0xaa
+				or  c
+				ld  (hl), a
+				inc hl
+				ld  a, (hl)
+				add a, a
+				and 0xaa
+				or  e
+				ld  (hl), a
+				inc hl
+				djnz cortina_left
+
+				ld  b, 128
+			.cortina_right
+				ld  a, (hl)
+				add a, a
+				and 0xaa
+				ld  c, a 					// C = 1st byte's right pixel, to the left
+				ld  a, (hl)
+				rrca
+				and 0x55
+				or  d
+				ld  (hl), a
+				inc hl
+				ld  a, (hl)
+				rrca
+				and 0x55
+				or  c
+				ld  (hl), a
+				inc hl
+				djnz cortina_right
+
+				pop bc
+				djnz cortina_band
+
+				pop hl
+				ld  a, h
+				add 8
+				ld  h, a
+				jr  nc, cortina_block
+
+				pop af
+				dec a
+				jr  nz, cortina_pass
+		#endasm
+	#else
+		// Write somethimg :-/
+	#endif
 }
 
 void step () {
@@ -1364,7 +1478,8 @@ void render_this_enemy (void) {
 }
 
 void render_all_sprites (void) {
-	for (enit = 0; enit < MAX_ENEMS; enit ++) {
+	for (enit = 0; enit < MAX_ENEMS; enit ++)
+	{
 		#asm
 				ld  hl, (_enoffs)
 				ld  bc, (_enit)
@@ -1434,7 +1549,7 @@ void render_all_sprites (void) {
 			jr  z, player_render_graphic
 
 		.player_render_empty
-			ld  hl, _sprite_18_a
+			ld  hl, _spr_empty
 			jr  player_render_set_sp0
 
 		.player_render_graphic
@@ -1453,7 +1568,7 @@ void render_all_sprites (void) {
 			if (bullets_estado [rdi]) {
 				sp_sw [bspr_it].cx = (bullets_x [rdi] + VIEWPORT_X * 8) >> 2;
 				sp_sw [bspr_it].cy = (bullets_y [rdi] + VIEWPORT_Y * 8);
-				sp_sw [bspr_it].sp0 = (int) (sprite_19_a);	
+				sp_sw [bspr_it].sp0 = (int) (spr_bullet);	
 			} else {
 				//sp_MoveSprAbs (sp_bullets [rdi], spritesClip, 0, -2, -2, 0, 0);
 				sp_sw [bspr_it].cx = (VIEWPORT_X * 8) >> 2;
@@ -1471,10 +1586,10 @@ void saca_a_todo_el_mundo_de_aqui (void) {
 			ld  b, SW_SPRITES_ALL
 			ld  hl, BASE_SPRITES
 		.clear_sprites_loop
-			ld  a, #(_sprite_18_a%256)
+			ld  a, #(_spr_empty%256)
 			ld  (hl), a
 			inc hl
-			ld  a, #(_sprite_18_a/256)
+			ld  a, #(_spr_empty/256)
 			ld  (hl), a 
 			add hl, de
 			djnz clear_sprites_loop
@@ -1487,6 +1602,10 @@ void saca_a_todo_el_mundo_de_aqui (void) {
 
 // SPR struct is 16 bytes wide. So iteration is simple
 // if you write your code by hand ... 
+
+#ifdef CPC_CUSTOM_SPRITES_POST
+	void cpc_custom_sprites_post (void); 	// In custom code, see config.h
+#endif
 
 void cpc_UpdateNow (unsigned char sprites) {
 	
@@ -1601,6 +1720,10 @@ void cpc_UpdateNow (unsigned char sprites) {
 
 			._cpc_screen_update_done
 		#endasm
+
+		#ifdef CPC_CUSTOM_SPRITES_POST
+			cpc_custom_sprites_post ();
+		#endif
 	}
 
 	#ifdef MIN_FAPS_PER_FRAME
@@ -1619,7 +1742,7 @@ void cpc_UpdateNow (unsigned char sprites) {
 	#endif
 
 	// Set up palette for AUTO_SPLIT
-	#if defined CPC && defined MODE_1 && defined AUTO_SPLIT
+	#if defined CPC && defined AUTO_SPLIT
 		#asm
 				ld  a, (_pant_just_rendered)
 				or  a 
@@ -1692,9 +1815,7 @@ void __FASTCALL__ enems_en_an_calc (unsigned char n) {
 
 			// And now get index to spriteset mappings
 			ld  a, b
-		#ifdef ENEMS_OFFSET
-				add ENEMS_OFFSET
-		#endif
+			add ENEMS_CELL_OFFSET
 			ld  hl, (_enit)
 			ld  h, 0 
 			ld  de, _en_an_base_frame 
@@ -1749,11 +1870,6 @@ void __FASTCALL__ enems_en_an_calc (unsigned char n) {
 }
 
 void select_controls (void) {
-	cpc_UpdScr ();
-	cpc_ShowTileMap (1);
-
-	AY_PLAY_MUSIC (0);
-
 	#asm
 		.title_loop
 			call _pad_read 

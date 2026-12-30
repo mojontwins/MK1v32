@@ -2,6 +2,13 @@
 // Copyleft 2011, 2026 by The Mojon Twins
 
 unsigned char rand (void);
+
+void entering_game (void) {
+}
+
+void entering_screen (void) {
+}
+
 void before_vsync (void) {
 	// Run every game loop right before vsync.
 	if (wyz_signal) {

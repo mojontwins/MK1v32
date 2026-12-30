@@ -4,10 +4,19 @@
 // config.h 
 
 #define MIN_FAPS_PER_FRAME 			2		// 50 / N fps if possible
+//#define MODE_128K_DUAL 					// ZX: on a 128K, WYZ music & AY effects from RAM1 (see speccy.h)
+//#define SFX_IDLE_PLAYER 					// ZX: non blocking beeper effects in the idle frame time (sfx_player.h)
+//#define SFX_MIN_SLICE 			1500 	// ZX: with SFX_IDLE_PLAYER, minimum sound per frame (~21 T-states units)
+//#define WYZ_FX_CHANNEL 			0 		// CPC: effects over channel A (drums on B), as the original
+//#define WYZ_SONG_BUFFER 			0x8DB0 	// CPC: biggest song unpacked (title, 579 bytes) ends at 0x9000
 #define BLACK_PEN		 			1		// For CPC, which pen is black?
 //#define AUTO_SPLIT 						// For CPC, but hud must be 32 raster on top and MODE 1
 //#define ALWAYS_SPLIT 						// Useful for DIRECT_TO_PLAY
 //#define NO_PAL_MAP 						// For CPC, with AUTO_SPLIT, only one pal (my_inks)
+//#define DEBUG_NAVIGATOR 					// s + directions (ZX) or x + directions (CPC) to nav map
+//#define PACKED_ENEMS 						// Store x1, y1, x2, y2 as two XY bytes.
+//#define FIXED_ENEMS_LIMITS  				// If x1, y1, x2, y2 NEVER change.
+//#define INDEXED_ENEMS 					// Don't include empty enems & use index
 
 // ============================================================================
 // I. General configuration
@@ -42,9 +51,11 @@
 //#define PLAYER_PUSH_BOXES 				// If defined, tile #14 is pushable
 #define DIRECT_TO_PLAY						// If defined, title screen is also the game frame.
 //#define DEACTIVATE_KEYS					// If defined, keys are not present.
+//#define FIRE_TO_USE_KEY 					// If defined, press fire to use key.
 //#define DEACTIVATE_OBJECTS				// If defined, objects are not present.
 #define ONLY_ONE_OBJECT						// If defined, only one object can be carried at a time.
 #define OBJECT_COUNT				1		// Defines which FLAG will be used to store the real object count.
+//#define DEACTIVATE_REFILLS				// If defined, no random refills.
 #define DEACTIVATE_EVIL_TILE				// If defined, no killing tiles (behaviour 1) are detected.
 //#define PLAYER_BOUNCES					// If defined, collisions make player bounce
 #define PLAYER_FLICKERS 				 	// If defined, collisions make player flicker instead.
@@ -65,6 +76,7 @@
 //#define FANTY_MAX_V 				256 	// Flying enemies max speed.
 //#define FANTY_A 					12		// Flying enemies acceleration.
 //#define FANTIES_LIFE_GAUGE		10		// Amount of shots needed to kill flying enemies.
+//#define ENEMIES_MAY_DIE
 
 // Make your own!
 // --------------
@@ -79,6 +91,7 @@
 											// If none are selected, FIRE is used.
 //#define NO_INDEXED_SCRIPTING 				// You aren't using * SCREEN * sections.
 //#define ENABLE_ENCODED_TEXT 				// Add support for TEXT BOX
+//#define ENABLE_DIALOG						// Add support for DIALOG
 
 // Top view:
 // ---------
@@ -90,12 +103,14 @@
 // ----------
 
 #define PLAYER_HAS_JUMP 					// If defined, player is able to jump.
+//#define PLAYER_JUMP_FIRE_ONLY				// Won't jump with UP, only FIRE
 //#define PLAYER_HAS_JETPAC 				// If defined, player can thrust a vertical jetpac
 #define PLAYER_KILLS_ENEMIES		  		// If defined, stepping on enemies kills them
 #define PLAYER_MIN_KILLABLE 	3			// Only kill enemies with id >= PLAYER_MIN_KILLABLE
 //#define SIMPLE_PLATFORMS 					// No type 4 tiles or no type 8s over type 4s.
 #define AVOID_PLATFORM_HOP 					// Only works if SIMPLE_PLATFORMS is DISABLED!
 //#define JUMP_DOWN_PLATFORM 				// Use down on type 4s to jump down.
+//#define DEACTIVATE_MOVING_PLATFORMS 		// No moving platforms, type 4s are normal linear.
 
 // Custom:
 // -------
@@ -103,7 +118,15 @@
 //#define PLAYER_CUSTOM_VENG 				// Replace Vertical axis for your own 
 //#define PLAYER_CUSTOM_HENG 				// Replace Horizontal axis for your own
 //#define PLAYER_CUSTOM_FRAME 				// Replace frame number selection for your own
+//#define PLAYER_CUSTOM_MOVE 				// Replace physics + collision (addons/ramiro.h)
 //#define PLAYER_CUSTOM_BG_HIT 				// Implement your own bounce.
+//#define PLAYER_MOVE_OVERRIDE 				// Call to player_move_override before move
+//#define ENABLE_CUSTOM_MAP_RENDERER 		// Implement your own map renderer / map data.
+//#define ENABLE_CUSTOM_HOTSPOTS 			// Add your own hotspots!
+//#define ENABLE_CUSTOM_FLICK 				// define flick_* in custom_flicks.h, return 0 to override flick
+//#define ENABLE_CUSTOM_CODE 				// Enables entering_screen () & before_vsync ()
+//#define CUSTOM_SPRITE_CELLS 				// Use your own sprite cell luts from custom_sprite_cells.h
+//#define ENEMS_CELL_OFFSET 		8 		// If the above is defined, this is the 1st cell for the enemies.
 
 
 // ============================================================================
@@ -131,6 +154,8 @@
 #define TEXT_X 						1		//
 #define TEXT_Y						20		// To use TEXT from the script
 #define TEXT_A 						71      // (Speccy only) text atribute.
+//#define CPC_TEXT_NEWLINE 				// (CPC) draw_text: '%' is a new line, as on the ZX (else it's char 37)
+//#define CPC_CORTINA 					// (CPC, MODE_0) cortina () slides the screen out to black, as on the ZX (else nothing)
 
 // Graphic FX, uncomment which applies...
 

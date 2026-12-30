@@ -1,17 +1,22 @@
 // MTE MK1 v3.2
-// Copyleft 2011 by The Mojon Twins
+// Copyleft 2011, 2026 by The Mojon Twins
 
-
-#ifdef PLAYER_CUSTOM_VENG
-	void player_custom_veng (void) {
-		// Modify vy as needed
+#ifdef PLAYER_CUSTOM_MOVE
+	void player_custom_move (void) {
+		// Completely replace player movement & collision
 	}
-#endif
+#else 
+	#ifdef PLAYER_CUSTOM_VENG
+		void player_custom_veng (void) {
+			// Modify vy as needed
+		}
+	#endif
 
-#ifdef PLAYER_CUSTOM_HENG
-	void player_custom_heng (void) {
-		// Modify vx as needed
-	}
+	#ifdef PLAYER_CUSTOM_HENG
+		void player_custom_heng (void) {
+			// Modify vx as needed
+		}
+	#endif
 #endif
 
 #ifdef PLAYER_CUSTOM_FRAME
@@ -24,6 +29,13 @@
 	unsigned char custom_bg_hit (void) {
 		// check hit_v, hit_h and modify player.x / player.y as you need
 		// Return 1 if hit registered
+	}
+#endif
+
+#ifdef PLAYER_MOVE_OVERRIDE
+	unsigned char player_move_override (void) {
+		// Return 1 if call to `move` should be skipped.
+		return 0;
 	}
 #endif
 
@@ -58,5 +70,31 @@
 
 		return 1;
 	}
+#endif
 
+#ifdef ENABLE_CUSTOM_MAP_RENDERER
+	void custom_draw_scr_background () {
+
+	}
+#endif
+
+#ifdef ENABLE_CUSTOM_HOTSPOTS
+	unsigned char custom_hotspots() {
+		// hotspot type is hotspot_t.
+		// set rdi to prevent clearing the hotspot.
+	}
+#endif
+
+#ifdef ENABLE_CUSTOM_CODE
+	void entering_game (void) {
+
+	}
+
+	void entering_screen (void) {
+
+	}
+
+	void before_vsync(void) {
+
+	}
 #endif

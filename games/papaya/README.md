@@ -119,3 +119,16 @@ Voy a necesitar algún tipo de hook que me permita invalidar una transición de 
 
 Llamará a `flick_*` según la dirección en `custom_flick.h`. Ahí podremos hacer lo que nos plazca. Si devolvemos 0, invalidaremos el cambio de pantalla.
 
+# Motor
+
+Papaya usa el motor vanilla (`src`): sus archivos de motor son una copia exacta de los de `src/dev` (`src/engine_files.txt`), salvo los bloques marcados `PAPAYA ONLY` (`python3 exp/check_engine.py --engine src games/papaya` lo comprueba).
+
+Activa `ENABLE_CUSTOM_CODE` en `config.h`: el motor nuevo sólo llama a `before_vsync ()` (el cambio de canción al acabar la que suena) con esa opción, y con ella también a `entering_game ()` y `entering_screen ()`, que en `custom.h` están vacías.
+
+Bloques marcados:
+
+| Archivo | Qué hace |
+| --- | --- |
+| `system/tilemap_conf.asm` (1) | La tabla de tiles que se pintan por delante de los sprites (Papaya enlaza `cpcrslib_fg_mt`) |
+
+El texto de versión del título sale ahora donde lo pone `src` (fila 12, antes en la 6).

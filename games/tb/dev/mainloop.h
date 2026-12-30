@@ -1,8 +1,47 @@
+// MTE MK1 v3.2
+// Copyleft 2011, 2026 by The Mojon Twins
+
+// mainloop.h
 
 void main (void) {
 	#ifndef CPC
 		#asm 
 			ld  sp, STACK_ADDR
+
+			#ifdef MODE_128K_DUAL
+				// 128K? Paging the ROM changes what's at 0001.
+					xor a
+					ld  (_is128k), a
+					ld  (_ay_player_on), a
+
+					ld  bc, 0x7ffd
+					out (c), a
+					ld  a, (0x0001)
+					ld  h, a
+					ld  a, 0x10
+					out (c), a
+					ld  a, (0x0001)
+					cp  h
+					jr  z, ml_48k
+
+				// 128K: the stack goes under the program, as RAM1 is paged in
+				// at C000. The player was loaded there by the loader.
+					ld  sp, 24200
+					ld  a, 1
+					ld  (_is128k), a
+
+					di
+					ld  b, 1
+					call SetRAMBank
+					call RAM1_INIT
+					ld  b, 0
+					call SetRAMBank
+
+					ld  a, 1
+					ld  (_ay_player_on), a
+
+				.ml_48k
+			#endif
 		#endasm 
 	#endif
 
@@ -95,6 +134,10 @@ void main (void) {
 			AY_PLAY_MUSIC (1);
 		#endif
 
+		#ifdef ENABLE_CUSTOM_CODE
+			entering_game ();
+		#endif
+
 		while (playing) {
 			// Change room ?
 			#asm
@@ -112,8 +155,12 @@ void main (void) {
 					ld  a, 1
 					ld  (_pant_just_rendered), a
 
-				#if defined MODE_1 && defined AUTO_SPLIT && !defined ALWAYS_SPLIT
+				#if defined AUTO_SPLIT && !defined ALWAYS_SPLIT
 						ld  (_do_split), a
+				#endif
+
+				#ifdef ENABLE_CUSTOM_CODE
+						call _entering_screen
 				#endif
 
 				.ml_ud_skip
@@ -195,8 +242,13 @@ void main (void) {
 			#endif
 			
 			mueve_bicharracos ();
-			move ();
-				
+
+			#ifdef PLAYER_MOVE_OVERRIDE
+				if (player_move_override () == 0) move ();
+			#else
+				move ();
+			#endif
+							
 			#ifdef PLAYER_CAN_FIRE
 				mueve_bullets ();
 			#endif
@@ -248,6 +300,11 @@ void main (void) {
 				if(hotspot_t) {
 					rdi = 0;
 					#if !defined DEACTIVATE_OBJECTS || !defined DEACTIVATE_KEYS || !defined DEACTIVATE_REFILLS 
+
+						#ifdef ENABLE_CUSTOM_HOTSPOTS
+							custom_hotspots ();
+						#endif
+
 						switch (hotspot_t) {
 							#ifndef DEACTIVATE_OBJECTS
 								case HOTSPOT_TYPE_OBJECT:
@@ -312,22 +369,37 @@ void main (void) {
 			
 			// Render to screen
 
+			#ifdef ENABLE_CUSTOM_CODE
+				before_vsync ();
+			#endif
+
 			#ifdef CPC
-				cpc_UpdateNow (1);
+				
+				if (n_pant == on_pant) cpc_UpdateNow (1);
 
 			#else
 				#asm
-					.ml_min_faps_loop
-						ld  a, (_isrc)
-						cp  MIN_FAPS_PER_FRAME
-						jr  nc, ml_min_faps_loop_end
-						halt
-						jr  ml_min_faps_loop
+					#ifdef SFX_IDLE_PLAYER
+							// Sound effects in the idle time until the frame is over
+							call _sfx_idle_wait
+					#else
+						.ml_min_faps_loop
+							ld  a, (_isrc)
+							cp  MIN_FAPS_PER_FRAME
+							jr  nc, ml_min_faps_loop_end
+							halt
+							jr  ml_min_faps_loop
+					#endif
 
 					.ml_min_faps_loop_end
 						xor a
 						ld  (_isrc), a
 
+						ld  a, (_n_pant)
+						ld  c, a
+						ld  a, (_on_pant)
+						cp  c
+						jr  nz, skipupd
 						call SPUpdateNow
 					.skipupd
 				#endasm
@@ -382,7 +454,11 @@ void main (void) {
 
 			// Flick screen
 
-			if (gpx == 0 && player.vx < 0) {
+			if (gpx == 0 && player.vx < 0
+				#ifdef ENABLE_CUSTOM_FLICK
+					&& flick_left ()
+				#endif
+			) {
 				#asm
 						ld  hl, _n_pant
 						dec (hl)
@@ -394,7 +470,11 @@ void main (void) {
 						ld  (_player), hl 		// player.x = 224<<6
 					.flick_left_done
 				#endasm
-			} else if (gpx == 224 && player.vx > 0) {
+			} else if (gpx == 224 && player.vx > 0
+				#ifdef ENABLE_CUSTOM_FLICK
+					&& flick_right ()
+				#endif	
+			) {
 				#asm
 						ld  hl, _n_pant
 						inc (hl)
@@ -409,7 +489,11 @@ void main (void) {
 				#endasm
 			}
 
-			if (gpy == 0 && player.vy < 0 && n_pant >= MAP_W) {
+			if (gpy == 0 && player.vy < 0 && n_pant >= MAP_W
+				#ifdef ENABLE_CUSTOM_FLICK
+					&& flick_up ()
+				#endif
+			) {
 				#asm
 						ld  a, (_n_pant)
 						sub MAP_W
@@ -423,7 +507,11 @@ void main (void) {
 
 					.flick_up_done
 				#endasm				
-			} else if (gpy == 144 && player.vy > 0) {
+			} else if (gpy == 144 && player.vy > 0
+				#ifdef ENABLE_CUSTOM_FLICK
+					&& flick_down ()
+				#endif
+			) {
 				#asm
 					#ifdef CUSTOM_SCREEN_CONNECTIONS
 							call _override_flick_down
@@ -443,6 +531,23 @@ void main (void) {
 					.flick_down_done
 				#endasm
 			}
+
+			#ifdef DEBUG_NAVIGATOR
+				// lets you navigate the map. Trigger key is KEY_AUX2 (x) in CPC, 0x02fd (s) in ZX.
+				if (
+				#ifdef CPC
+					cpc_TestKey (KEY_AUX2) 
+				#else
+					sp_KeyPressed (0x02fd)
+				#endif
+				) {
+					if ((pad_this_frame & sp_UP) == 0 && n_pant >= MAP_W) { n_pant -= MAP_W; }
+					if ((pad_this_frame & sp_DOWN) == 0 && n_pant < MAP_W*MAP_H) { n_pant += MAP_W; }
+					if ((pad_this_frame & sp_LEFT) == 0 && n_pant > 0) { n_pant --; }
+					if ((pad_this_frame & sp_RIGHT) == 0 && n_pant < MAP_W*MAP_H) { n_pant ++; }
+					if ((pad_this_frame & sp_FIRE) == 0) player.objs ++;
+				}
+			#endif
 
 			// Win game condition
 			
